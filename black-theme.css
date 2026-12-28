@@ -1,0 +1,340 @@
+/* ==========================================================================
+   Quan Way - Monochrome black theme
+   Loads last. Removes the colored gradients and aurora, keeps the UI black,
+   white, and gray, and puts the quantum particle canvas behind the content.
+   ========================================================================== */
+
+:root {
+  --bg: #000000;
+  --bg-2: #000000;
+  --panel: rgba(0, 0, 0, 0.72);
+  --panel-2: rgba(8, 8, 8, 0.82);
+  --panel-3: #0a0a0a;
+  --border: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.28);
+  --text: #f5f5f5;
+  --text-soft: #cfcfcf;
+  --muted: #8f8f8f;
+  --accent: #ffffff;
+  --accent-strong: #ffffff;
+  --accent-2: #d4d4d4;
+  --ready: #ffffff;
+  --blocked: #a3a3a3;
+  --high: #e5e5e5;
+  --medium: #bdbdbd;
+  --low: #9a9a9a;
+  --info: #8f8f8f;
+  --warn: #d4d4d4;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+  --glass-blur: 18px;
+  --glass-saturate: 100%;
+  --glass-fill: rgba(0, 0, 0, 0.55);
+  --glass-fill-strong: rgba(0, 0, 0, 0.72);
+  --glass-fill-soft: rgba(0, 0, 0, 0.38);
+  --glass-rim: rgba(255, 255, 255, 0.18);
+  --glass-rim-strong: rgba(255, 255, 255, 0.34);
+  --glass-highlight: rgba(255, 255, 255, 0.14);
+  --glass-highlight-soft: rgba(255, 255, 255, 0.06);
+  --glass-shadow: rgba(0, 0, 0, 0.6);
+  --glass-aurora-cyan: transparent;
+  --glass-aurora-emerald: transparent;
+  --glass-aurora-blue: transparent;
+  --glass-aurora-violet: transparent;
+}
+
+html,
+body {
+  background: #000000 !important;
+}
+
+body {
+  background-image: none !important;
+}
+
+/* The quantum canvas replaces the old grid and aurora. */
+body::before,
+body::after {
+  display: none !important;
+}
+
+#quantum-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  background: #000000;
+}
+
+/* Remove every colored gradient background. Keep the liquid glass engine's
+   monochrome overlay/glow layers and the select arrow. */
+html body *:not(.lg-overlay):not(.lg-glow):not(.lg-fill):not(.lg-lens):not(select),
+html body *::before,
+html body *::after {
+  background-image: none !important;
+}
+
+::selection {
+  background: #ffffff;
+  color: #000000;
+}
+
+html {
+  scrollbar-color: #3a3a3a #000000;
+}
+
+/* --------------------------------------------------------------------------
+   Black fallbacks for surfaces before the glass engine builds (or when off)
+   -------------------------------------------------------------------------- */
+
+.topbar:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.topbar.scrolled:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.panel:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.hero:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.scan-form:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.tour-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.scorecard-dialog:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.static-banner:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.site-footer:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.detail:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.table-wrap:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.callout:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.status-line:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.graph-wrap:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.stat-box:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.size-group:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.compare-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.state-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.patch-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.trace-ticker-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+div.action-block:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.repo-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.btn:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.chip:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.tab:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.meta-pill:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.loopback-pill:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.badge:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.glass:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.glass-interactive:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.hndl-stage:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.hndl-timeline:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.hndl-detail:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.trace-graph:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
+.trace-events:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]) {
+  background-color: #050505 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Monochrome controls
+   -------------------------------------------------------------------------- */
+
+html body .btn-primary {
+  background-color: #f5f5f5 !important;
+  background-image: none !important;
+  border-color: #f5f5f5 !important;
+  color: #000000 !important;
+}
+
+html body .btn-primary:hover:not(:disabled) {
+  background-color: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #000000 !important;
+  filter: none !important;
+}
+
+html body .btn:not(.btn-primary):hover:not(:disabled) {
+  background-color: #171717 !important;
+  border-color: #ffffff !important;
+}
+
+html body .btn-secondary:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]) {
+  background-color: rgba(10, 10, 10, 0.75) !important;
+  color: var(--text-soft) !important;
+}
+
+html body .select {
+  background-color: #050505 !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text) !important;
+}
+
+html body .select option {
+  background: #000000 !important;
+  color: var(--text) !important;
+}
+
+html body #live-scan-url {
+  background-color: #000000 !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text) !important;
+}
+
+html body #live-scan-url::placeholder {
+  color: #6b6b6b !important;
+}
+
+html body #live-scan-url:focus {
+  border-color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16) !important;
+}
+
+html body .chip {
+  color: var(--text-soft) !important;
+}
+
+html body .chip:hover {
+  color: #ffffff !important;
+}
+
+html body .tab {
+  color: var(--muted) !important;
+}
+
+html body .tab.is-active,
+html body .tab[aria-selected="true"] {
+  color: #ffffff !important;
+  border-bottom-color: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   Monochrome status, badges, bars, and legends
+   -------------------------------------------------------------------------- */
+
+html body .badge-ready,
+html body .badge-blocked,
+html body .badge-unknown,
+html body .badge-not-scanned,
+html body .badge-critical,
+html body .badge-high,
+html body .badge-medium,
+html body .badge-low,
+html body .badge-idle,
+html body .badge-caught,
+html body .badge-missed {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #e5e5e5 !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+html body .badge-ready {
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+html body .badge-blocked,
+html body .badge-critical,
+html body .badge-caught {
+  color: #bdbdbd !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+html body .status-line.is-busy,
+html body .audit-status.is-busy {
+  color: #d4d4d4 !important;
+}
+
+html body .status-line.is-ok,
+html body .audit-status.is-ok {
+  color: #ffffff !important;
+}
+
+html body .status-line.is-error,
+html body .audit-status.is-error {
+  color: #ffffff !important;
+}
+
+html body .bar-fill,
+html body .bar-fill--pq,
+html body .score-bar-fill,
+html body .leaderboard-score-fill {
+  background-color: #ffffff !important;
+}
+
+html body .bar-fill--classical {
+  background-color: #6b7280 !important;
+}
+
+html body .legend-dot--critical,
+html body .legend-dot--blocked {
+  background-color: #a3a3a3 !important;
+}
+
+html body .legend-dot--ready {
+  background-color: #ffffff !important;
+}
+
+html body .leaderboard-row:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+html body .leaderboard-table th {
+  background-color: #050505 !important;
+  color: var(--muted) !important;
+}
+
+/* --------------------------------------------------------------------------
+   HNDL timeline and dots
+   -------------------------------------------------------------------------- */
+
+html body .hndl-timeline-track {
+  background-color: #050505 !important;
+}
+
+html body .hndl-timeline-fill {
+  background-color: #ffffff !important;
+}
+
+html body .hndl-timeline-dot {
+  background-color: #ffffff !important;
+  border-color: #000000 !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 0 10px rgba(255, 255, 255, 0.25) !important;
+}
+
+html body .hndl-timeline-marker--deprecation .hndl-timeline-dot {
+  background-color: #d4d4d4 !important;
+}
+
+html body .hndl-timeline-marker--disallow .hndl-timeline-dot {
+  background-color: #a3a3a3 !important;
+}
+
+html body .hndl-timeline-marker--decrypt .hndl-timeline-dot {
+  background-color: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   Dialogs, overlays, and misc
+   -------------------------------------------------------------------------- */
+
+html body .scorecard-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.82) !important;
+}
+
+html body .tour-overlay {
+  background: rgba(0, 0, 0, 0.82) !important;
+}
+
+html body .skip-link {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+html body .brand-sub,
+html body .hero-eyebrow,
+html body .loopback-pill {
+  color: #ffffff !important;
+}
+
+html body .loopback-pill::before {
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html body .grad {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: #ffffff !important;
+}

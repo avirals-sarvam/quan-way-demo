@@ -1,0 +1,653 @@
+--- legacy/README.md
++++ migrated/README.md
+@@ -1,18 +1,20 @@
+-# Legacy Go JWT service fixture (vulnerable baseline)
++# Migrated Go JWT service fixture (ML-DSA-65)
+ 
+-This directory is a **fixture**, not a real repository. It models a
+-pre-migration Go JWT service pinned to `github.com/golang-jwt/jwt`
+-`v3.2.1+incompatible`.
++This directory is a **fixture**, not a real repository. It models the
++post-migration Go JWT service:
+ 
+-- Advisory: CVE-2025-30204 / GHSA-mh63-6h87-95cp
+-  (`golang-jwt/jwt` <= v3.2.1, v4 < 4.5.2, v5 < 5.2.2; fixed in v4.5.2 and
++- `github.com/golang-jwt/jwt/v5` `v5.3.1`, used unmodified. There is no
++  `replace` directive and no local patch of the library. v5.3.1 is outside the
++  affected range of CVE-2025-30204 / GHSA-mh63-6h87-95cp (fixed in v4.5.2 and
+   v5.2.2).
+-- Legacy algorithms: RSA (`RS256`), ECDSA (`ES256`), and Ed25519 (`EdDSA`).
+-  The v3.2.1 release predates built-in EdDSA support, so the fixture carries
+-  its own `SigningMethodEd25519`, as services on that release had to.
+-- Expected readiness: **BLOCKED** by CVE-2025-30204 and legacy crypto.
++- A service-local `SigningMethodMLDSA65` (`mldsa.go`) implements
++  `jwt.SigningMethod` on top of Go 1.27's `crypto/mldsa` (FIPS 204,
++  ML-DSA-65). The library has no built-in ML-DSA method, so the method lives
++  in the service and registers itself with `jwt.RegisterSigningMethod`.
++- The verifier uses `jwt.WithValidMethods([]string{"ML-DSA-65"})` and rejects
++  legacy `RS*`, `ES*`, and `EdDSA` tokens before any key lookup.
+ 
+-The migrated counterpart lives in `../migrated/`. Do not deploy this fixture.
++Expected readiness: **READY** with ML-DSA-65 and no legacy algorithms.
+ 
+ Run offline tests:
+ 
+--- legacy/ed25519_method.go
++++ migrated/ed25519_method.go
+@@ -1,48 +0,0 @@
+-package legacy
+-
+-import (
+-	"crypto/ed25519"
+-	"errors"
+-
+-	jwt "github.com/golang-jwt/jwt"
+-)
+-
+-// SigningMethodEd25519 adds EdDSA support to the v3 fixture. The v3.2.1
+-// release predates built-in EdDSA support, so the legacy service carried its
+-// own implementation.
+-type SigningMethodEd25519 struct{}
+-
+-func init() {
+-	jwt.RegisterSigningMethod("EdDSA", func() jwt.SigningMethod {
+-		return &SigningMethodEd25519{}
+-	})
+-}
+-
+-// Alg returns the JWT algorithm identifier.
+-func (m *SigningMethodEd25519) Alg() string { return "EdDSA" }
+-
+-// Verify checks an Ed25519 signature against an ed25519.PublicKey.
+-func (m *SigningMethodEd25519) Verify(signingString, signature string, key interface{}) error {
+-	pub, ok := key.(ed25519.PublicKey)
+-	if !ok {
+-		return errors.New("EdDSA verify expects ed25519.PublicKey")
+-	}
+-	sig, err := jwt.DecodeSegment(signature)
+-	if err != nil {
+-		return err
+-	}
+-	if !ed25519.Verify(pub, []byte(signingString), sig) {
+-		return errors.New("ed25519: verification error")
+-	}
+-	return nil
+-}
+-
+-// Sign signs a string with an ed25519.PrivateKey.
+-func (m *SigningMethodEd25519) Sign(signingString string, key interface{}) (string, error) {
+-	priv, ok := key.(ed25519.PrivateKey)
+-	if !ok {
+-		return "", errors.New("EdDSA sign expects ed25519.PrivateKey")
+-	}
+-	sig := ed25519.Sign(priv, []byte(signingString))
+-	return jwt.EncodeSegment(sig), nil
+-}
+--- legacy/go.mod
++++ migrated/go.mod
+@@ -1,5 +1,5 @@
+-module quanway.local/fixtures/legacy-go-jwt-service/legacy
++module quanway.local/fixtures/legacy-go-jwt-service/migrated
+ 
+ go 1.27
+ 
+-require github.com/golang-jwt/jwt v3.2.1+incompatible
++require github.com/golang-jwt/jwt/v5 v5.3.1
+--- legacy/go.sum
++++ migrated/go.sum
+@@ -1,2 +1,2 @@
+-github.com/golang-jwt/jwt v3.2.1+incompatible h1:73Z+4BJcrTC+KczS6WvTPvRGOp1WmfEP4Q1lOd9Z/+c=
+-github.com/golang-jwt/jwt v3.2.1+incompatible/go.mod h1:8pz2t5EyA70fFQQSrl6XZXzqecmYZeUEB8OUGHkxJ+I=
++github.com/golang-jwt/jwt/v5 v5.3.1 h1:kYf81DTWFe7t+1VvL7eS+jKFVWaUnK9cB1qbwn63YCY=
++github.com/golang-jwt/jwt/v5 v5.3.1/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
+--- legacy/mldsa.go
++++ migrated/mldsa.go
+@@ -0,0 +1,77 @@
++// Package migrated is a fixture, not a real repository.
++//
++// It models the post-migration Go JWT service: github.com/golang-jwt/jwt/v5
++// v5.3.1 (not affected by CVE-2025-30204, fixed in v5.2.2) plus a service-local
++// ML-DSA-65 jwt.SigningMethod built on Go 1.27's crypto/mldsa (FIPS 204).
++// The library is used unmodified; no replace directive or local patch is used.
++package migrated
++
++import (
++	"crypto"
++	"crypto/mldsa"
++	"errors"
++
++	"github.com/golang-jwt/jwt/v5"
++)
++
++const (
++	// MLDSA65Alg is the JWT "alg" value for the service-local ML-DSA-65 method.
++	MLDSA65Alg = "ML-DSA-65"
++	// FixtureLabel marks this package as a synthetic fixture.
++	FixtureLabel = "fixture:legacy-go-jwt-service/migrated (post-migration ML-DSA-65 fixture; not a real repository)"
++)
++
++var (
++	// ErrInvalidKeyType is returned when a key is not an ML-DSA-65 key.
++	ErrInvalidKeyType = errors.New("mldsa: invalid key type")
++	// ErrInvalidKey is returned when a key is nil or the wrong algorithm.
++	ErrInvalidKey = errors.New("mldsa: invalid key")
++	// ErrSignatureInvalid is returned when an ML-DSA-65 signature does not verify.
++	ErrSignatureInvalid = errors.New("mldsa: signature is invalid")
++)
++
++// SigningMethodMLDSA65 implements jwt.SigningMethod with Go 1.27 crypto/mldsa.
++// It is defined in this service; github.com/golang-jwt/jwt/v5 is not modified.
++type SigningMethodMLDSA65 struct{}
++
++func init() {
++	jwt.RegisterSigningMethod(MLDSA65Alg, func() jwt.SigningMethod {
++		return &SigningMethodMLDSA65{}
++	})
++}
++
++// Alg returns the JWT algorithm identifier.
++func (m *SigningMethodMLDSA65) Alg() string { return MLDSA65Alg }
++
++// Sign signs the JWT signing string with an ML-DSA-65 private key.
++func (m *SigningMethodMLDSA65) Sign(signingString string, key any) ([]byte, error) {
++	switch k := key.(type) {
++	case *mldsa.PrivateKey:
++		if k == nil {
++			return nil, ErrInvalidKey
++		}
++		return k.SignDeterministic([]byte(signingString), &mldsa.Options{})
++	case crypto.Signer:
++		if _, ok := k.Public().(*mldsa.PublicKey); !ok {
++			return nil, ErrInvalidKey
++		}
++		return k.Sign(nil, []byte(signingString), &mldsa.Options{})
++	default:
++		return nil, ErrInvalidKeyType
++	}
++}
++
++// Verify checks an ML-DSA-65 signature against an *mldsa.PublicKey.
++func (m *SigningMethodMLDSA65) Verify(signingString string, sig []byte, key any) error {
++	pub, ok := key.(*mldsa.PublicKey)
++	if !ok || pub == nil {
++		return ErrInvalidKeyType
++	}
++	if len(sig) != mldsa.MLDSA65().SignatureSize() {
++		return ErrSignatureInvalid
++	}
++	if err := mldsa.Verify(pub, []byte(signingString), sig, &mldsa.Options{}); err != nil {
++		return ErrSignatureInvalid
++	}
++	return nil
++}
+--- legacy/service.go
++++ migrated/service.go
+@@ -1,127 +1,77 @@
+-// Package legacy is a deliberately vulnerable fixture, not a real repository.
+-//
+-// It models a pre-migration Go JWT service pinned to
+-// github.com/golang-jwt/jwt v3.2.1+incompatible, which is affected by
+-// CVE-2025-30204 / GHSA-mh63-6h87-95cp (fixed in v4.5.2 and v5.2.2).
+-// The service signs and verifies tokens with legacy RSA, ECDSA, and Ed25519
+-// algorithms. It exists only to demonstrate the before-migration state.
+-package legacy
++package migrated
+ 
+ import (
+-	"crypto/ecdsa"
+-	"crypto/ed25519"
+-	"crypto/elliptic"
+-	"crypto/rand"
+-	"crypto/rsa"
++	"crypto/mldsa"
+ 	"errors"
+ 	"fmt"
+ 	"time"
+ 
+-	jwt "github.com/golang-jwt/jwt"
++	"github.com/golang-jwt/jwt/v5"
+ )
+ 
+ const (
+-	// FixtureLabel marks this package as a synthetic fixture.
+-	FixtureLabel = "fixture:legacy-go-jwt-service/legacy (vulnerable pre-migration baseline; not a real repository)"
+-	// AdvisoryID is the CVE that affects the pinned jwt v3.2.1+incompatible.
+-	AdvisoryID = "CVE-2025-30204"
+-	// AdvisoryGHSA is the GitHub advisory for the same issue.
+-	AdvisoryGHSA = "GHSA-mh63-6h87-95cp"
++	// AllowedAlgorithm is the only JWT algorithm this service accepts.
++	AllowedAlgorithm = MLDSA65Alg
++	// Issuer is the expected "iss" claim value.
++	Issuer = "quanway-fixture"
+ )
+ 
+-// KeySet holds the legacy asymmetric keys used by the fixture service.
+-type KeySet struct {
+-	RSA     *rsa.PrivateKey
+-	ECDSA   *ecdsa.PrivateKey
+-	Ed25519 ed25519.PrivateKey
++// Service issues and verifies ML-DSA-65 JWTs only.
++type Service struct {
++	PrivateKey *mldsa.PrivateKey
++	PublicKey  *mldsa.PublicKey
+ }
+ 
+-// GenerateKeySet creates fresh legacy keys for tests and demos.
+-func GenerateKeySet() (*KeySet, error) {
+-	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
++// NewService creates a service with a fresh ML-DSA-65 key pair.
++func NewService() (*Service, error) {
++	priv, err := mldsa.GenerateKey(mldsa.MLDSA65())
+ 	if err != nil {
+-		return nil, fmt.Errorf("generate rsa key: %w", err)
++		return nil, fmt.Errorf("generate ML-DSA-65 key: %w", err)
+ 	}
+-	ecKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+-	if err != nil {
+-		return nil, fmt.Errorf("generate ecdsa key: %w", err)
+-	}
+-	_, edKey, err := ed25519.GenerateKey(rand.Reader)
+-	if err != nil {
+-		return nil, fmt.Errorf("generate ed25519 key: %w", err)
+-	}
+-	return &KeySet{RSA: rsaKey, ECDSA: ecKey, Ed25519: edKey}, nil
++	return &Service{PrivateKey: priv, PublicKey: priv.PublicKey()}, nil
+ }
+ 
+-// LegacyAlgorithms lists the non-post-quantum algorithms this fixture accepts.
+-func LegacyAlgorithms() []string {
+-	return []string{"RS256", "ES256", "EdDSA"}
++// NewServiceFromKey builds a service around an existing private key.
++func NewServiceFromKey(priv *mldsa.PrivateKey) (*Service, error) {
++	if priv == nil {
++		return nil, errors.New("nil ML-DSA-65 private key")
++	}
++	return &Service{PrivateKey: priv, PublicKey: priv.PublicKey()}, nil
+ }
+ 
+-func signingMethod(alg string) (jwt.SigningMethod, error) {
+-	switch alg {
+-	case "RS256":
+-		return jwt.SigningMethodRS256, nil
+-	case "ES256":
+-		return jwt.SigningMethodES256, nil
+-	case "EdDSA":
+-		return &SigningMethodEd25519{}, nil
+-	default:
+-		return nil, fmt.Errorf("unsupported legacy algorithm %q", alg)
++// IssueToken signs claims with ML-DSA-65.
++func (s *Service) IssueToken(subject string, now time.Time) (string, error) {
++	if s == nil || s.PrivateKey == nil {
++		return "", errors.New("service has no ML-DSA-65 private key")
+ 	}
++	claims := jwt.RegisteredClaims{
++		Issuer:    Issuer,
++		Subject:   subject,
++		IssuedAt:  jwt.NewNumericDate(now),
++		ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour)),
++	}
++	token := jwt.NewWithClaims(&SigningMethodMLDSA65{}, claims)
++	return token.SignedString(s.PrivateKey)
+ }
+ 
+-func privateKeyFor(alg string, ks *KeySet) (interface{}, error) {
+-	switch alg {
+-	case "RS256":
+-		return ks.RSA, nil
+-	case "ES256":
+-		return ks.ECDSA, nil
+-	case "EdDSA":
+-		return ks.Ed25519, nil
+-	default:
+-		return nil, fmt.Errorf("unsupported legacy algorithm %q", alg)
+-	}
+-}
+-
+-func publicKeyFor(alg string, ks *KeySet) (interface{}, error) {
+-	switch alg {
+-	case "RS256":
+-		return &ks.RSA.PublicKey, nil
+-	case "ES256":
+-		return &ks.ECDSA.PublicKey, nil
+-	case "EdDSA":
+-		return ks.Ed25519.Public(), nil
+-	default:
+-		return nil, fmt.Errorf("unsupported legacy algorithm %q", alg)
+-	}
+-}
+-
+-// IssueToken signs a token with one of the legacy algorithms.
+-func IssueToken(ks *KeySet, alg, subject string, now time.Time) (string, error) {
+-	method, err := signingMethod(alg)
+-	if err != nil {
+-		return "", err
+-	}
+-	key, err := privateKeyFor(alg, ks)
+-	if err != nil {
+-		return "", err
+-	}
+-	claims := jwt.MapClaims{
+-		"sub": subject,
+-		"iat": now.Unix(),
+-		"exp": now.Add(time.Hour).Unix(),
+-	}
+-	return jwt.NewWithClaims(method, claims).SignedString(key)
+-}
+-
+-// VerifyToken verifies a token using the legacy v3 parser.
+-func VerifyToken(ks *KeySet, raw string) (*jwt.Token, error) {
++// VerifyToken strictly requires ML-DSA-65. Legacy RS*, ES*, and EdDSA tokens
++// are rejected by the parser before any key lookup.
++func (s *Service) VerifyToken(raw string) (*jwt.Token, error) {
+ 	if raw == "" {
+ 		return nil, errors.New("empty token")
+ 	}
+-	return jwt.Parse(raw, func(t *jwt.Token) (interface{}, error) {
+-		alg, _ := t.Header["alg"].(string)
+-		return publicKeyFor(alg, ks)
++	if s == nil || s.PublicKey == nil {
++		return nil, errors.New("service has no ML-DSA-65 public key")
++	}
++	parser := jwt.NewParser(
++		jwt.WithValidMethods([]string{AllowedAlgorithm}),
++		jwt.WithExpirationRequired(),
++		jwt.WithIssuer(Issuer),
++	)
++	return parser.ParseWithClaims(raw, &jwt.RegisteredClaims{}, func(t *jwt.Token) (any, error) {
++		if t.Method.Alg() != AllowedAlgorithm {
++			return nil, fmt.Errorf("algorithm %q is not allowed", t.Method.Alg())
++		}
++		return s.PublicKey, nil
+ 	})
+ }
+--- legacy/service_test.go
++++ migrated/service_test.go
+@@ -1,102 +1,204 @@
+-package legacy
++package migrated
+ 
+ import (
++	"crypto/ecdsa"
++	"crypto/ed25519"
++	"crypto/elliptic"
++	"crypto/mldsa"
++	"crypto/rand"
++	"crypto/rsa"
++	"encoding/base64"
++	"errors"
+ 	"strings"
+ 	"testing"
+ 	"time"
++
++	"github.com/golang-jwt/jwt/v5"
+ )
+ 
+ func TestFixtureLabel(t *testing.T) {
+ 	if !strings.Contains(FixtureLabel, "fixture") || !strings.Contains(FixtureLabel, "not a real repository") {
+ 		t.Fatalf("fixture label must mark this as a synthetic fixture: %q", FixtureLabel)
+ 	}
+-	if AdvisoryID != "CVE-2025-30204" || AdvisoryGHSA != "GHSA-mh63-6h87-95cp" {
+-		t.Fatalf("unexpected advisory constants: %s / %s", AdvisoryID, AdvisoryGHSA)
+-	}
+-}
+-
+-func TestLegacyAlgorithms(t *testing.T) {
+-	got := LegacyAlgorithms()
+-	want := []string{"RS256", "ES256", "EdDSA"}
+-	if len(got) != len(want) {
+-		t.Fatalf("LegacyAlgorithms() = %v, want %v", got, want)
+-	}
+-	for i := range want {
+-		if got[i] != want[i] {
+-			t.Fatalf("LegacyAlgorithms()[%d] = %q, want %q", i, got[i], want[i])
+-		}
+-	}
+-}
+-
+-func TestLegacyRoundTrip(t *testing.T) {
+-	ks, err := GenerateKeySet()
+-	if err != nil {
+-		t.Fatalf("GenerateKeySet: %v", err)
+-	}
+-	now := time.Now().UTC().Add(-time.Minute)
+-	for _, alg := range LegacyAlgorithms() {
+-		t.Run(alg, func(t *testing.T) {
+-			raw, err := IssueToken(ks, alg, "alice", now)
++}
++
++func TestMLDSA65MethodRegistered(t *testing.T) {
++	method := jwt.GetSigningMethod(MLDSA65Alg)
++	if method == nil {
++		t.Fatalf("ML-DSA-65 signing method is not registered")
++	}
++	if method.Alg() != MLDSA65Alg {
++		t.Fatalf("registered method Alg() = %q, want %q", method.Alg(), MLDSA65Alg)
++	}
++}
++
++func TestMLDSA65RoundTrip(t *testing.T) {
++	svc, err := NewService()
++	if err != nil {
++		t.Fatalf("NewService: %v", err)
++	}
++	now := time.Unix(1_800_000_000, 0).UTC()
++	raw, err := svc.IssueToken("alice", now)
++	if err != nil {
++		t.Fatalf("IssueToken: %v", err)
++	}
++	token, err := svc.VerifyToken(raw)
++	if err != nil {
++		t.Fatalf("VerifyToken: %v", err)
++	}
++	if !token.Valid {
++		t.Fatalf("token is not valid")
++	}
++	if token.Method.Alg() != MLDSA65Alg {
++		t.Fatalf("token alg = %q, want %q", token.Method.Alg(), MLDSA65Alg)
++	}
++	claims, ok := token.Claims.(*jwt.RegisteredClaims)
++	if !ok {
++		t.Fatalf("unexpected claims type %T", token.Claims)
++	}
++	if claims.Subject != "alice" || claims.Issuer != Issuer {
++		t.Fatalf("unexpected claims: sub=%q iss=%q", claims.Subject, claims.Issuer)
++	}
++}
++
++func TestMLDSA65SignatureSize(t *testing.T) {
++	svc, err := NewService()
++	if err != nil {
++		t.Fatalf("NewService: %v", err)
++	}
++	raw, err := svc.IssueToken("alice", time.Unix(1_800_000_000, 0).UTC())
++	if err != nil {
++		t.Fatalf("IssueToken: %v", err)
++	}
++	parts := strings.Split(raw, ".")
++	if len(parts) != 3 {
++		t.Fatalf("unexpected token shape: %q", raw)
++	}
++	sig, err := base64.RawURLEncoding.DecodeString(parts[2])
++	if err != nil {
++		t.Fatalf("decode signature: %v", err)
++	}
++	if len(sig) != mldsa.MLDSA65().SignatureSize() {
++		t.Fatalf("signature size = %d, want %d", len(sig), mldsa.MLDSA65().SignatureSize())
++	}
++}
++
++func TestMLDSA65WrongKeyRejected(t *testing.T) {
++	svc, err := NewService()
++	if err != nil {
++		t.Fatalf("NewService: %v", err)
++	}
++	other, err := NewService()
++	if err != nil {
++		t.Fatalf("NewService(other): %v", err)
++	}
++	raw, err := svc.IssueToken("alice", time.Unix(1_800_000_000, 0).UTC())
++	if err != nil {
++		t.Fatalf("IssueToken: %v", err)
++	}
++	if _, err := other.VerifyToken(raw); err == nil {
++		t.Fatalf("token verified with the wrong ML-DSA-65 key")
++	}
++}
++
++func TestMLDSA65TamperedTokenRejected(t *testing.T) {
++	svc, err := NewService()
++	if err != nil {
++		t.Fatalf("NewService: %v", err)
++	}
++	now := time.Unix(1_800_000_000, 0).UTC()
++	raw, err := svc.IssueToken("alice", now)
++	if err != nil {
++		t.Fatalf("IssueToken: %v", err)
++	}
++	parts := strings.Split(raw, ".")
++	if len(parts) != 3 {
++		t.Fatalf("unexpected token shape: %q", raw)
++	}
++
++	// Tamper the payload while keeping the original signature.
++	tamperedPayload := parts[0] + "." + parts[1] + "x." + parts[2]
++	if _, err := svc.VerifyToken(tamperedPayload); err == nil {
++		t.Fatalf("token with tampered payload was accepted")
++	}
++
++	// Flip a byte in the signature.
++	sig, err := base64.RawURLEncoding.DecodeString(parts[2])
++	if err != nil {
++		t.Fatalf("decode signature: %v", err)
++	}
++	sig[len(sig)-1] ^= 0x01
++	tamperedSig := parts[0] + "." + parts[1] + "." + base64.RawURLEncoding.EncodeToString(sig)
++	if _, err := svc.VerifyToken(tamperedSig); err == nil {
++		t.Fatalf("token with tampered signature was accepted")
++	}
++}
++
++func TestStrictRejectsLegacyAlgorithms(t *testing.T) {
++	svc, err := NewService()
++	if err != nil {
++		t.Fatalf("NewService: %v", err)
++	}
++	now := time.Unix(1_800_000_000, 0).UTC()
++	claims := jwt.RegisteredClaims{
++		Issuer:    Issuer,
++		Subject:   "legacy",
++		IssuedAt:  jwt.NewNumericDate(now),
++		ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour)),
++	}
++
++	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
++	if err != nil {
++		t.Fatalf("generate rsa key: %v", err)
++	}
++	ecKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
++	if err != nil {
++		t.Fatalf("generate ecdsa key: %v", err)
++	}
++	_, edKey, err := ed25519.GenerateKey(rand.Reader)
++	if err != nil {
++		t.Fatalf("generate ed25519 key: %v", err)
++	}
++
++	cases := []struct {
++		name   string
++		method jwt.SigningMethod
++		key    any
++	}{
++		{"RS256", jwt.SigningMethodRS256, rsaKey},
++		{"ES256", jwt.SigningMethodES256, ecKey},
++		{"EdDSA", jwt.SigningMethodEdDSA, edKey},
++	}
++	for _, tc := range cases {
++		t.Run(tc.name, func(t *testing.T) {
++			raw, err := jwt.NewWithClaims(tc.method, claims).SignedString(tc.key)
+ 			if err != nil {
+-				t.Fatalf("IssueToken(%s): %v", alg, err)
++				t.Fatalf("sign legacy %s token: %v", tc.name, err)
+ 			}
+-			token, err := VerifyToken(ks, raw)
+-			if err != nil {
+-				t.Fatalf("VerifyToken(%s): %v", alg, err)
+-			}
+-			if !token.Valid {
+-				t.Fatalf("token signed with %s is not valid", alg)
+-			}
+-			if token.Method.Alg() != alg {
+-				t.Fatalf("token alg = %q, want %q", token.Method.Alg(), alg)
++			if _, err := svc.VerifyToken(raw); err == nil {
++				t.Fatalf("legacy %s token was accepted by the migrated service", tc.name)
++			} else if !errors.Is(err, jwt.ErrTokenSignatureInvalid) {
++				t.Fatalf("legacy %s token error = %v, want ErrTokenSignatureInvalid", tc.name, err)
+ 			}
+ 		})
+ 	}
+ }
+ 
+-func TestLegacyTamperedTokenRejected(t *testing.T) {
+-	ks, err := GenerateKeySet()
+-	if err != nil {
+-		t.Fatalf("GenerateKeySet: %v", err)
+-	}
+-	now := time.Now().UTC().Add(-time.Minute)
+-	for _, alg := range LegacyAlgorithms() {
+-		t.Run(alg, func(t *testing.T) {
+-			raw, err := IssueToken(ks, alg, "alice", now)
+-			if err != nil {
+-				t.Fatalf("IssueToken(%s): %v", alg, err)
+-			}
+-			parts := strings.Split(raw, ".")
+-			if len(parts) != 3 {
+-				t.Fatalf("unexpected token shape: %q", raw)
+-			}
+-			tampered := parts[0] + "." + parts[1] + "x." + parts[2]
+-			if _, err := VerifyToken(ks, tampered); err == nil {
+-				t.Fatalf("tampered %s token was accepted", alg)
+-			}
+-		})
+-	}
+-}
+-
+-func TestLegacyWrongKeyRejected(t *testing.T) {
+-	ks, err := GenerateKeySet()
+-	if err != nil {
+-		t.Fatalf("GenerateKeySet: %v", err)
+-	}
+-	other, err := GenerateKeySet()
+-	if err != nil {
+-		t.Fatalf("GenerateKeySet(other): %v", err)
+-	}
+-	now := time.Now().UTC().Add(-time.Minute)
+-	for _, alg := range LegacyAlgorithms() {
+-		t.Run(alg, func(t *testing.T) {
+-			raw, err := IssueToken(ks, alg, "alice", now)
+-			if err != nil {
+-				t.Fatalf("IssueToken(%s): %v", alg, err)
+-			}
+-			if _, err := VerifyToken(other, raw); err == nil {
+-				t.Fatalf("%s token verified with the wrong key", alg)
+-			}
+-		})
+-	}
+-}
++func TestStrictRejectsAlgNone(t *testing.T) {
++	svc, err := NewService()
++	if err != nil {
++		t.Fatalf("NewService: %v", err)
++	}
++	raw, err := jwt.NewWithClaims(jwt.SigningMethodNone, jwt.RegisteredClaims{
++		Issuer:    Issuer,
++		Subject:   "none",
++		IssuedAt:  jwt.NewNumericDate(time.Unix(1_800_000_000, 0).UTC()),
++		ExpiresAt: jwt.NewNumericDate(time.Unix(1_800_003_600, 0).UTC()),
++	}).SignedString(jwt.UnsafeAllowNoneSignatureType)
++	if err != nil {
++		t.Fatalf("sign alg=none token: %v", err)
++	}
++	if _, err := svc.VerifyToken(raw); err == nil {
++		t.Fatalf("alg=none token was accepted by the migrated service")
++	}
++}

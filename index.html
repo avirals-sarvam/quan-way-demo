@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en" data-glass="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Quan Way - India Stack Quantum Readiness Leaderboard</title>
+  <meta name="description" content="Quan Way: post-quantum release readiness for India Stack and public OSS. A 20+ repo leaderboard, shareable SVG scorecards, Harvest-Now-Decrypt-Later visualizer, live Sarvam Code agent trace with INR vs US-agent cost ticker, migration patches, and a drop-in GitHub Action.">
+  <meta property="og:title" content="Quan Way - India Stack Quantum Readiness Leaderboard">
+  <meta property="og:description" content="29 public repos scanned for legacy asymmetric crypto and CVEs. READY/BLOCKED with named blockers, shareable scorecards, HNDL visualizer, and a live agent cost ticker.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://avirals-sarvam.github.io/quan-way-demo/scorecards/leaderboard.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Quan Way - India Stack Quantum Readiness Leaderboard">
+  <meta name="twitter:description" content="29 public repos scanned for legacy asymmetric crypto and CVEs. READY/BLOCKED with named blockers, shareable scorecards, HNDL visualizer, and a live agent cost ticker.">
+  <meta name="twitter:image" content="https://avirals-sarvam.github.io/quan-way-demo/scorecards/leaderboard.svg">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="liquid-glass.css">
+  <link rel="stylesheet" href="liquid-glass-engine.css">
+  <link rel="stylesheet" href="black-theme.css">
+  <script src="static-mode.js" defer></script>
+  <script src="api-shim.js" defer></script>
+  <script src="glass.js" defer></script>
+  <script src="liquid-glass.js" defer></script>
+  <script src="quantum-bg.js" defer></script>
+  <script src="lazy-loader.js" defer></script>
+  <script src="tour.js" defer></script>
+  <script src="app.js" defer></script>
+  <link rel="canonical" href="https://avirals-sarvam.github.io/quan-way-demo/">
+  <meta property="og:url" content="https://avirals-sarvam.github.io/quan-way-demo/">
+</head>
+<body>
+  <canvas id="quantum-bg" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <svg width="0" height="0" aria-hidden="true" class="svg-defs" focusable="false">
+    <defs>
+      <filter id="liquid-lens" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.008" numOctaves="2" seed="7" result="noise"></feTurbulence>
+        <feGaussianBlur in="noise" stdDeviation="2" result="soft"></feGaussianBlur>
+        <feDisplacementMap in="SourceGraphic" in2="soft" scale="48" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+      </filter>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#main" aria-label="Quan Way Command Center">
+        <img class="logo" src="logo.svg" alt="Quan Way logo" width="38" height="38">
+        <span class="brand-text">
+          <span class="brand-name">Quan Way</span>
+          <span class="brand-sub">Command Center</span>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="Sections">
+        <a href="#live-scan">Live Scan</a>
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#hndl">HNDL</a>
+        <a href="#agent-trace">Agent Trace</a>
+        <a href="#pq-lab">PQ Lab</a>
+        <a href="#policy-lab">Policy Lab</a>
+        <a href="#github-action">Action</a>
+        <a href="#evidence">Evidence</a>
+        <a href="#limits">Limits</a>
+      </nav>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary glass glass-interactive topbar-btn" type="button" data-tour-start aria-label="Start the 60-second guided tour">60s tour</button>
+        <button id="glass-toggle" class="btn btn-secondary glass glass-interactive topbar-btn" type="button" aria-pressed="true" aria-label="Toggle liquid glass">Glass: on</button>
+        <span class="loopback-pill" title="Quan Way serves only local artifacts on 127.0.0.1">loopback only</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="scroll-sentinel" aria-hidden="true"></div>
+
+    <section id="live-scan" class="hero" aria-labelledby="hero-title">
+      <p class="hero-eyebrow">Post-quantum release readiness</p>
+      <h1 id="hero-title">Scan any public repo for <span class="grad">post-quantum release readiness</span>.</h1>
+      <p class="hero-sub">Clone read-only, scan crypto usage, map the blast radius, and get a binary READY or BLOCKED decision with named blockers. The score is only a sort key.</p>
+
+      <div class="hero-actions">
+        <button id="tour-start" class="btn btn-primary glass glass-interactive" type="button" data-tour-start>Take the 60-second tour</button>
+        <a class="btn btn-secondary glass glass-interactive" href="#leaderboard">View the leaderboard</a>
+      </div>
+
+      <form id="live-scan-form" class="scan-form glass glass-refract" novalidate>
+        <div class="scan-input-wrap">
+          <label class="field-label" for="live-scan-url">Public GitHub repository</label>
+          <input id="live-scan-url" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/repo" aria-describedby="live-scan-note">
+        </div>
+        <button id="live-scan-button" class="btn btn-primary scan-button" type="submit">Run live scan</button>
+      </form>
+
+      <div class="chip-row" aria-label="Example repositories">
+        <span class="chip-label">Try:</span>
+        <button type="button" class="chip" data-url="https://github.com/ONDC-Official/ondc-crypto-sdk-go">https://github.com/ONDC-Official/ondc-crypto-sdk-go</button>
+        <button type="button" class="chip" data-url="https://github.com/beckn-one/beckn-onix">https://github.com/beckn-one/beckn-onix</button>
+        <button type="button" class="chip" data-url="https://github.com/razorpay/blade">https://github.com/razorpay/blade</button>
+        <button type="button" class="chip" data-url="https://github.com/jiwer">https://github.com/jiwer</button>
+      </div>
+
+      <p class="scan-note" id="live-scan-note">Read-only: clones into a temporary directory, never executes repository code, never modifies the repository.</p>
+      <p id="live-scan-status" class="status-line" role="status" aria-live="polite"></p>
+
+      <div id="live-scan-result" class="scan-result" hidden>
+        <div id="live-scan-summary"></div>
+        <div class="graph-block">
+          <h3 class="block-title">Blast radius</h3>
+          <div id="live-scan-graph" class="graph-wrap"></div>
+        </div>
+        <div id="live-scan-findings"></div>
+      </div>
+    </section>
+
+    <section id="leaderboard" class="panel" aria-labelledby="leaderboard-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="leaderboard-title">India Stack Quantum Readiness Leaderboard</h2>
+          <p class="muted">Public India Stack and fintech repositories scanned offline. READY first, then BLOCKED by score. Every repo has a shareable SVG scorecard.</p>
+        </div>
+        <div class="panel-actions">
+          <button id="leaderboard-scorecard-button" class="btn btn-secondary glass glass-interactive" type="button">Leaderboard scorecard</button>
+        </div>
+      </div>
+      <p id="leaderboard-status" class="status-line" role="status" aria-live="polite"></p>
+      <div id="leaderboard-summary" class="stat-grid"></div>
+      <div id="leaderboard-filters" class="filter-row" role="group" aria-label="Filter leaderboard"></div>
+      <div id="leaderboard-list" class="leaderboard-list"></div>
+      <dialog id="scorecard-preview" class="scorecard-dialog glass" aria-labelledby="scorecard-preview-title">
+        <div class="scorecard-dialog-head">
+          <h3 id="scorecard-preview-title">Shareable scorecard</h3>
+          <button id="scorecard-preview-close" class="btn btn-secondary glass glass-interactive" type="button" aria-label="Close scorecard preview">Close</button>
+        </div>
+        <div id="scorecard-preview-body"></div>
+      </dialog>
+    </section>
+
+    <section id="hndl" class="panel" aria-labelledby="hndl-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="hndl-title">Harvest Now, Decrypt Later</h2>
+          <p class="muted">An adversary records today's traffic and waits for a cryptographically relevant quantum computer. Toggle migration to watch the attack fail.</p>
+        </div>
+      </div>
+      <p id="hndl-status" class="status-line" role="status" aria-live="polite"></p>
+      <div id="hndl-controls" class="hndl-controls">
+        <label class="field-label" for="hndl-algorithm">Algorithm</label>
+        <select id="hndl-algorithm" class="select"></select>
+        <button id="hndl-play" class="btn btn-secondary glass glass-interactive" type="button">Pause</button>
+        <label class="field-label" for="hndl-speed">Speed</label>
+        <select id="hndl-speed" class="select">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="2">2x</option>
+        </select>
+        <label class="toggle-inline"><input id="hndl-migrate" type="checkbox"> Migrate to ML-KEM-768 / ML-DSA-65</label>
+      </div>
+      <div id="hndl-stage" class="hndl-stage" aria-label="Harvest now decrypt later animation"></div>
+      <div id="hndl-timeline" class="hndl-timeline"></div>
+      <div id="hndl-detail" class="hndl-detail"></div>
+      <p id="hndl-disclaimer" class="muted small"></p>
+    </section>
+
+    <section id="repositories" class="panel" aria-labelledby="repos-title">
+      <span id="overview" class="anchor-target" aria-hidden="true"></span>
+      <div class="panel-head">
+        <div>
+          <h2 id="repos-title">Public repository readiness</h2>
+          <p class="muted" id="overview-note">Loading real artifacts...</p>
+        </div>
+        <div id="audit-status" class="audit-status" role="status" aria-live="polite"></div>
+      </div>
+      <div class="callout" role="note">
+        <strong>READY / BLOCKED is binary with named blockers.</strong>
+        The score is explanatory and only a sort key. Catalog-only entries are not scanned and never count as ready.
+      </div>
+      <div id="repo-cards" class="card-grid" aria-live="polite"></div>
+      <div id="repo-detail" class="detail" hidden></div>
+    </section>
+
+    <section id="pq-lab" class="panel" aria-labelledby="pq-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="pq-title">Post-quantum lab</h2>
+          <p class="muted">Measured live on this machine with Go 1.27. Real Go benchmarks, no simulated numbers.</p>
+        </div>
+        <div class="panel-actions">
+          <span id="pq-meta" class="meta-pill"></span>
+          <button id="pq-rerun" class="btn btn-secondary glass glass-interactive" type="button">Re-run benchmark</button>
+        </div>
+      </div>
+      <p id="pq-status" class="status-line" role="status" aria-live="polite"></p>
+
+      <div class="tab-row" role="tablist" aria-label="Post-quantum benchmark tables">
+        <button type="button" class="tab is-active" id="pq-tab-signatures" role="tab" aria-selected="true" aria-controls="pq-signatures">Signatures</button>
+        <button type="button" class="tab" id="pq-tab-kem" role="tab" aria-selected="false" aria-controls="pq-kem">Key exchange (KEM)</button>
+      </div>
+      <div id="pq-signatures" class="tab-panel" role="tabpanel" aria-labelledby="pq-tab-signatures"></div>
+      <div id="pq-kem" class="tab-panel" role="tabpanel" aria-labelledby="pq-tab-kem" hidden></div>
+
+      <div class="pq-subhead">
+        <h3>Size comparison</h3>
+        <p class="muted">Signature bytes and KEM ciphertext bytes on a linear scale.</p>
+      </div>
+      <div id="pq-size-chart" class="size-chart"></div>
+
+      <div class="pq-subhead">
+        <h3>Before / after migrations</h3>
+        <p class="muted">Unified diffs from the legacy Go JWT fixture and the real ONDC crypto SDK clone.</p>
+      </div>
+      <div id="pq-diff-tabs" class="tab-row" role="tablist" aria-label="Migration diffs"></div>
+      <div id="pq-diff-summary" class="diff-summary"></div>
+      <div id="pq-diff-viewer" class="diff-viewer" tabindex="0" aria-label="Unified diff"></div>
+      <div id="pq-diff-more" class="diff-more"></div>
+    </section>
+
+    <section id="policy-lab" class="panel" aria-labelledby="policy-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="policy-title">Sabotage the policy, watch Quint catch it</h2>
+          <p class="muted">Flip a mutation on. Quint model-checks the weakened release policy and returns a counterexample.</p>
+        </div>
+        <div class="panel-actions">
+          <span id="sabotage-quint-badge" class="meta-pill"></span>
+          <button id="sabotage-restore" class="btn btn-secondary glass glass-interactive" type="button">Restore intact policy</button>
+        </div>
+      </div>
+      <p id="sabotage-status" class="status-line" role="status" aria-live="polite"></p>
+      <div id="sabotage-toggles" class="toggle-grid"></div>
+      <div id="sabotage-result" class="sabotage-result" aria-live="polite"></div>
+    </section>
+
+    <section id="agent-trace" class="panel" aria-labelledby="trace-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="trace-title">Live Sarvam Code agent graph and cost ticker</h2>
+          <p class="muted">Real Sarvam Code usage events streamed from the recorded session: agent graph, token ledger, and INR vs US-agent cost.</p>
+        </div>
+        <div id="trace-controls" class="panel-actions">
+          <button id="trace-play" class="btn btn-secondary glass glass-interactive" type="button">Pause</button>
+          <label class="field-label" for="trace-speed">Speed</label>
+          <select id="trace-speed" class="select">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1x</option>
+            <option value="2">2x</option>
+          </select>
+          <button id="trace-reset" class="btn btn-secondary glass glass-interactive" type="button">Reset</button>
+        </div>
+      </div>
+      <p id="trace-status" class="status-line" role="status" aria-live="polite"></p>
+      <div id="trace-summary" class="stat-grid"></div>
+      <div id="trace-ticker" class="trace-ticker"></div>
+      <div class="trace-grid">
+        <div id="trace-graph" class="trace-graph"></div>
+        <div id="trace-events" class="trace-events" aria-label="Streamed agent events"></div>
+      </div>
+    </section>
+
+    <section id="patches" class="panel" aria-labelledby="patches-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="patches-title">One-click migration patches</h2>
+          <p class="muted">Download the real unified diffs and apply them to a copy. The ONDC patch targets the real public clone; the JWT patch is a clearly labeled fixture.</p>
+        </div>
+      </div>
+      <p id="patches-status" class="status-line" role="status" aria-live="polite"></p>
+      <div id="patches-list" class="patches-list"></div>
+    </section>
+
+    <section id="github-action" class="panel" aria-labelledby="action-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="action-title">Drop-in GitHub Action</h2>
+          <p class="muted">Composite action: scans the checked-out repo read-only, emits SARIF, writes a job summary, and gates on the binary decision.</p>
+        </div>
+        <div class="panel-actions">
+          <a class="btn btn-secondary glass glass-interactive" href="action.yml" download>Download action.yml</a>
+          <button id="action-copy" class="btn btn-secondary glass glass-interactive" type="button">Copy usage</button>
+        </div>
+      </div>
+      <p id="action-status" class="status-line" role="status" aria-live="polite"></p>
+      <div id="action-usage" class="action-block"></div>
+      <div id="action-workflow" class="action-block"></div>
+      <div id="action-content" class="action-block"></div>
+    </section>
+
+    <section id="evidence" class="evidence-group" aria-labelledby="evidence-title">
+      <div class="section-head">
+        <h2 id="evidence-title">Evidence</h2>
+        <p class="muted">Real artifacts from the scanner, formal model, workflow compiler, migrations, receipts, and catalog.</p>
+      </div>
+
+      <section id="catalog" class="panel" aria-labelledby="catalog-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="catalog-title">India Stack and public OSS catalog</h2>
+            <p class="muted">Scanned entries are pinned in <code>public_repos.lock.json</code>. Catalog-only entries are shown as not scanned.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="catalog-table">
+            <thead>
+              <tr>
+                <th>Repository</th>
+                <th>Layer</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Scanned</th>
+                <th>Commit</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="formal" class="panel" aria-labelledby="formal-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="formal-title">Formal verification</h2>
+            <p class="muted">Abstract release policy and migration state machine only. This is not a proof of the scanner or web app.</p>
+          </div>
+        </div>
+        <div id="formal-body"></div>
+      </section>
+
+      <section id="workflow" class="panel" aria-labelledby="workflow-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="workflow-title">Compiled workflow</h2>
+            <p class="muted">Local compiler graph hash and the real Sarvam Code visualizer check.</p>
+          </div>
+        </div>
+        <div id="workflow-body"></div>
+      </section>
+
+      <section id="migrations" class="panel" aria-labelledby="migrations-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="migrations-title">Go migrations</h2>
+            <p class="muted">The legacy Go JWT service is a clearly labeled fixture. The ONDC migration patches a copy of the real public clone.</p>
+          </div>
+        </div>
+        <div id="migrations-body"></div>
+      </section>
+
+      <section id="receipts" class="panel" aria-labelledby="receipts-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="receipts-title">INR audit receipts</h2>
+            <p class="muted">Estimated from real Sarvam usage tokens with a configurable rate card. Not a bill.</p>
+          </div>
+        </div>
+        <div id="receipts-body"></div>
+      </section>
+    </section>
+
+    <section id="limits" class="panel" aria-labelledby="limits-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="limits-title">Scope and limits</h2>
+          <p class="muted">What Quan Way does and does not claim.</p>
+        </div>
+      </div>
+      <ul id="limits-list" class="limits-list"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Quan Way serves only local artifacts on 127.0.0.1. No repository content is executed and no client input selects a filesystem path.</p>
+  </footer>
+
+  <div id="tour-overlay" class="tour-overlay" hidden>
+    <div class="tour-spotlight" aria-hidden="true"></div>
+    <div id="tour-card" class="tour-card glass" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <div class="tour-head">
+        <span id="tour-step-label" class="tour-step-label"></span>
+        <button id="tour-close" class="btn btn-secondary glass glass-interactive" type="button" aria-label="Close tour">Close</button>
+      </div>
+      <h3 id="tour-title"></h3>
+      <p id="tour-text"></p>
+      <div class="tour-progress-track" role="progressbar" aria-label="Tour progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="tour-progress" class="tour-progress"></span>
+      </div>
+      <div class="tour-actions">
+        <button id="tour-prev" class="btn btn-secondary glass glass-interactive" type="button">Back</button>
+        <button id="tour-next" class="btn btn-primary glass glass-interactive" type="button">Next</button>
+        <button id="tour-skip" class="btn btn-secondary glass glass-interactive" type="button">Skip</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

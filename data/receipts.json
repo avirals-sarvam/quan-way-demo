@@ -1,0 +1,2846 @@
+{
+  "available": true,
+  "manifest": {
+    "chain_valid": true,
+    "currency": "INR",
+    "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+    "genesis_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "kind": "receipt_manifest",
+    "rate_card_note": "Configurable estimate rate card, not an official Sarvam bill. Rates are illustrative INR per 1M tokens and must be replaced with contracted pricing before any real billing use.",
+    "rate_card_version": "2026-12-01",
+    "receipt_count": 30,
+    "receipt_files": [
+      "rcpt-0001-65ab7cba.json",
+      "rcpt-0002-e7ecf09a.json",
+      "rcpt-0003-02b587df.json",
+      "rcpt-0004-ef46e111.json",
+      "rcpt-0005-b1025271.json",
+      "rcpt-0006-22f7c9f5.json",
+      "rcpt-0007-7ad31084.json",
+      "rcpt-0008-95c51e03.json",
+      "rcpt-0009-eddd608b.json",
+      "rcpt-0010-c36d3503.json",
+      "rcpt-0011-f0deac9b.json",
+      "rcpt-0012-b40b1d73.json",
+      "rcpt-0013-18110afd.json",
+      "rcpt-0014-3e4cefd1.json",
+      "rcpt-0015-13e6dfac.json",
+      "rcpt-0016-2089d84e.json",
+      "rcpt-0017-a7375350.json",
+      "rcpt-0018-12e7a9bf.json",
+      "rcpt-0019-059e4208.json",
+      "rcpt-0020-666abcab.json",
+      "rcpt-0021-7175dc90.json",
+      "rcpt-0022-a4f599b9.json",
+      "rcpt-0023-ea3e310d.json",
+      "rcpt-0024-c24785f1.json",
+      "rcpt-0025-bd96ba13.json",
+      "rcpt-0026-3ada8d6b.json",
+      "rcpt-0027-e350d4d3.json",
+      "rcpt-0028-617e7e04.json",
+      "rcpt-0029-d12304e2.json",
+      "rcpt-0030-2704c667.json"
+    ],
+    "reconciliation": {
+      "attempts_match": true,
+      "by_task_match": true,
+      "decisions_match": true,
+      "threads_checked": 21
+    },
+    "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+    "schema_version": "1.0",
+    "scope": "all_threads",
+    "snapshot_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json",
+    "snapshot_ledger_decisions": {
+      "cached_input_tokens": 0,
+      "input_tokens": 208339,
+      "output_tokens": 1512,
+      "reasoning_output_tokens": 0,
+      "requests": 32,
+      "total_tokens": 209851
+    },
+    "snapshot_ledger_totals": {
+      "cached_input_tokens": 88365440,
+      "input_tokens": 91270609,
+      "output_tokens": 1149170,
+      "reasoning_output_tokens": 692361,
+      "requests": 566,
+      "total_tokens": 92419779
+    },
+    "snapshot_offset": 529555,
+    "snapshot_seq": 1793,
+    "source": "sarvam_usage",
+    "thread_id": null,
+    "total_amount_inr": 241.322045,
+    "totals": {
+      "cached_input_tokens": 88365440,
+      "input_tokens": 91478948,
+      "output_tokens": 1150682,
+      "reasoning_output_tokens": 692361,
+      "requests": 599,
+      "total_tokens": 92629630
+    }
+  },
+  "receipts": [
+    {
+      "amount_inr": 4.458632,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 1.82877,
+          "component": "input_uncached",
+          "quantity": 182877,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.372992,
+          "component": "cached_input",
+          "quantity": 186496,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.08115,
+          "component": "output_uncached",
+          "quantity": 2705,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 2.17572,
+          "component": "reasoning_output",
+          "quantity": 72524,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rate_breakdown": [
+        {
+          "amount_inr": 1.82877,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 182877
+        },
+        {
+          "amount_inr": 0.372992,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 186496
+        },
+        {
+          "amount_inr": 0.08115,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 2705
+        },
+        {
+          "amount_inr": 2.17572,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 72524
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "6dbf87d169e2ab0dfbd1623730baea446be8dea9b6f8f706500a1d3b7d6adf46",
+      "receipt_id": "rcpt-0001-65ab7cba",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 1,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "compaction",
+      "thread_id": "01a2b3e4-db01-7a30-b5b2-98b9775f2696",
+      "token_counts": {
+        "cached_input_tokens": 186496,
+        "input_tokens": 369373,
+        "output_tokens": 75229,
+        "reasoning_output_tokens": 72524,
+        "requests": 2,
+        "total_tokens": 444602
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 115.103694,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 10.89193,
+          "component": "input_uncached",
+          "quantity": 1089193,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 94.721024,
+          "component": "cached_input",
+          "quantity": 47360512,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 4.56861,
+          "component": "output_uncached",
+          "quantity": 152287,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 4.92213,
+          "component": "reasoning_output",
+          "quantity": 164071,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "6dbf87d169e2ab0dfbd1623730baea446be8dea9b6f8f706500a1d3b7d6adf46",
+      "rate_breakdown": [
+        {
+          "amount_inr": 10.89193,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 1089193
+        },
+        {
+          "amount_inr": 94.721024,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 47360512
+        },
+        {
+          "amount_inr": 4.56861,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 152287
+        },
+        {
+          "amount_inr": 4.92213,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 164071
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "6f7e03ae4f925ed5f739918f363059e9c352bca0ef2da3423a772cfcd8695aef",
+      "receipt_id": "rcpt-0002-e7ecf09a",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 2,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b3e4-db01-7a30-b5b2-98b9775f2696",
+      "token_counts": {
+        "cached_input_tokens": 47360512,
+        "input_tokens": 48449705,
+        "output_tokens": 316358,
+        "reasoning_output_tokens": 164071,
+        "requests": 230,
+        "total_tokens": 48766063
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.754805,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.740105,
+          "component": "input_uncached",
+          "quantity": 148021,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 5.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 1.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0147,
+          "component": "output_uncached",
+          "quantity": 980,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "typesafe/jev-1.13-20260917",
+      "prev_receipt_hash": "6f7e03ae4f925ed5f739918f363059e9c352bca0ef2da3423a772cfcd8695aef",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.740105,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 5.0,
+          "tokens": 148021
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "rate_inr_per_1m": 1.0,
+          "tokens": 0
+        },
+        {
+          "amount_inr": 0.0147,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 980
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 0
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "6c779aaa49800c6ed453a3446d023b6877fb683a71214983011d96887fd5d94c",
+      "receipt_id": "rcpt-0003-02b587df",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 3,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "guardian",
+      "thread_id": "01a2b3e4-db01-7a30-b5b2-98b9775f2696",
+      "token_counts": {
+        "cached_input_tokens": 0,
+        "input_tokens": 148021,
+        "output_tokens": 980,
+        "reasoning_output_tokens": 0,
+        "requests": 20,
+        "total_tokens": 149001
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.017955,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.01743,
+          "component": "input_uncached",
+          "quantity": 3486,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 5.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 1.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.000525,
+          "component": "output_uncached",
+          "quantity": 35,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "typesafe/jev-1.13-20260917",
+      "prev_receipt_hash": "6c779aaa49800c6ed453a3446d023b6877fb683a71214983011d96887fd5d94c",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.01743,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 5.0,
+          "tokens": 3486
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "rate_inr_per_1m": 1.0,
+          "tokens": 0
+        },
+        {
+          "amount_inr": 0.000525,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 35
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 0
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "2d28dfd001bf00cbf20c71d98fce3a11214375fcce2132eb1887613c00911cad",
+      "receipt_id": "rcpt-0004-ef46e111",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 4,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "screening_confirm",
+      "thread_id": "01a2b3e4-db01-7a30-b5b2-98b9775f2696",
+      "token_counts": {
+        "cached_input_tokens": 0,
+        "input_tokens": 3486,
+        "output_tokens": 35,
+        "reasoning_output_tokens": 0,
+        "requests": 1,
+        "total_tokens": 3521
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.00484,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.004525,
+          "component": "input_uncached",
+          "quantity": 905,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 5.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 1.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.000315,
+          "component": "output_uncached",
+          "quantity": 21,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "typesafe/jev-1.13-20260917",
+      "prev_receipt_hash": "2d28dfd001bf00cbf20c71d98fce3a11214375fcce2132eb1887613c00911cad",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.004525,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 5.0,
+          "tokens": 905
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "rate_inr_per_1m": 1.0,
+          "tokens": 0
+        },
+        {
+          "amount_inr": 0.000315,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 21
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 0
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "3c90e746cae217e3f4057874482ea233e4f546f9159b30f0690211e1377264b8",
+      "receipt_id": "rcpt-0005-b1025271",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 5,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "trailing_intent",
+      "thread_id": "01a2b3e4-db01-7a30-b5b2-98b9775f2696",
+      "token_counts": {
+        "cached_input_tokens": 0,
+        "input_tokens": 905,
+        "output_tokens": 21,
+        "reasoning_output_tokens": 0,
+        "requests": 1,
+        "total_tokens": 926
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 9.751574,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 1.04711,
+          "component": "input_uncached",
+          "quantity": 104711,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 8.315904,
+          "component": "cached_input",
+          "quantity": 4157952,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.21291,
+          "component": "output_uncached",
+          "quantity": 7097,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.17565,
+          "component": "reasoning_output",
+          "quantity": 5855,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "3c90e746cae217e3f4057874482ea233e4f546f9159b30f0690211e1377264b8",
+      "rate_breakdown": [
+        {
+          "amount_inr": 1.04711,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 104711
+        },
+        {
+          "amount_inr": 8.315904,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 4157952
+        },
+        {
+          "amount_inr": 0.21291,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 7097
+        },
+        {
+          "amount_inr": 0.17565,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 5855
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "0c323ba5d263fca8e3330f481d3607ea023d17e0764b6a2580bfa0cc75133e45",
+      "receipt_id": "rcpt-0006-22f7c9f5",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 6,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b403-19ce-7832-a8e9-414c0e61a9ad",
+      "token_counts": {
+        "cached_input_tokens": 4157952,
+        "input_tokens": 4262663,
+        "output_tokens": 12952,
+        "reasoning_output_tokens": 5855,
+        "requests": 50,
+        "total_tokens": 4275615
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.087655,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.08545,
+          "component": "input_uncached",
+          "quantity": 17090,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 5.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 1.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.002205,
+          "component": "output_uncached",
+          "quantity": 147,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "typesafe/jev-1.13-20260917",
+      "prev_receipt_hash": "0c323ba5d263fca8e3330f481d3607ea023d17e0764b6a2580bfa0cc75133e45",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.08545,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 5.0,
+          "tokens": 17090
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "rate_inr_per_1m": 1.0,
+          "tokens": 0
+        },
+        {
+          "amount_inr": 0.002205,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 147
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 0
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "170ca91edc5a71853b1a8f7b58f0656fdead78024dd59021866e94aadd278d35",
+      "receipt_id": "rcpt-0007-7ad31084",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 7,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "guardian",
+      "thread_id": "01a2b403-19ce-7832-a8e9-414c0e61a9ad",
+      "token_counts": {
+        "cached_input_tokens": 0,
+        "input_tokens": 17090,
+        "output_tokens": 147,
+        "reasoning_output_tokens": 0,
+        "requests": 3,
+        "total_tokens": 17237
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 29.525104,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 2.84705,
+          "component": "input_uncached",
+          "quantity": 284705,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 23.965184,
+          "component": "cached_input",
+          "quantity": 11982592,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.98385,
+          "component": "output_uncached",
+          "quantity": 32795,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 1.72902,
+          "component": "reasoning_output",
+          "quantity": 57634,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "170ca91edc5a71853b1a8f7b58f0656fdead78024dd59021866e94aadd278d35",
+      "rate_breakdown": [
+        {
+          "amount_inr": 2.84705,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 284705
+        },
+        {
+          "amount_inr": 23.965184,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 11982592
+        },
+        {
+          "amount_inr": 0.98385,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 32795
+        },
+        {
+          "amount_inr": 1.72902,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 57634
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "f969e61104cecfd861c04926d95e2ebb7158165662b8e9f420678fac5cecc13d",
+      "receipt_id": "rcpt-0008-95c51e03",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 8,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b40f-9d3c-74a1-abed-841c45ab8504",
+      "token_counts": {
+        "cached_input_tokens": 11982592,
+        "input_tokens": 12267297,
+        "output_tokens": 90429,
+        "reasoning_output_tokens": 57634,
+        "requests": 69,
+        "total_tokens": 12357726
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.215838,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.18205,
+          "component": "input_uncached",
+          "quantity": 18205,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.002048,
+          "component": "cached_input",
+          "quantity": 1024,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.01044,
+          "component": "output_uncached",
+          "quantity": 348,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0213,
+          "component": "reasoning_output",
+          "quantity": 710,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "f969e61104cecfd861c04926d95e2ebb7158165662b8e9f420678fac5cecc13d",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.18205,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 18205
+        },
+        {
+          "amount_inr": 0.002048,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 1024
+        },
+        {
+          "amount_inr": 0.01044,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 348
+        },
+        {
+          "amount_inr": 0.0213,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 710
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "640636da8d57bd5dadb48c436ce1ca8e043704033b1f160b1d0aa82750d94024",
+      "receipt_id": "rcpt-0009-eddd608b",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 9,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b40f-9e32-7160-801a-0555325130d6",
+      "token_counts": {
+        "cached_input_tokens": 1024,
+        "input_tokens": 19229,
+        "output_tokens": 1058,
+        "reasoning_output_tokens": 710,
+        "requests": 1,
+        "total_tokens": 20287
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.228828,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.18193,
+          "component": "input_uncached",
+          "quantity": 18193,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.002048,
+          "component": "cached_input",
+          "quantity": 1024,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.01128,
+          "component": "output_uncached",
+          "quantity": 376,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.03357,
+          "component": "reasoning_output",
+          "quantity": 1119,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "640636da8d57bd5dadb48c436ce1ca8e043704033b1f160b1d0aa82750d94024",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.18193,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 18193
+        },
+        {
+          "amount_inr": 0.002048,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 1024
+        },
+        {
+          "amount_inr": 0.01128,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 376
+        },
+        {
+          "amount_inr": 0.03357,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 1119
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "f0bd43d3968e4115cc07d47d0b71d5b35b6ab71816bc629a1879e3862560c90a",
+      "receipt_id": "rcpt-0010-c36d3503",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 10,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b40f-a519-7082-ad00-ca57678087cc",
+      "token_counts": {
+        "cached_input_tokens": 1024,
+        "input_tokens": 19217,
+        "output_tokens": 1495,
+        "reasoning_output_tokens": 1119,
+        "requests": 1,
+        "total_tokens": 20712
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.153696,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.11414,
+          "component": "input_uncached",
+          "quantity": 11414,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "quantity": 7808,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.01008,
+          "component": "output_uncached",
+          "quantity": 336,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.01386,
+          "component": "reasoning_output",
+          "quantity": 462,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "f0bd43d3968e4115cc07d47d0b71d5b35b6ab71816bc629a1879e3862560c90a",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.11414,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 11414
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 7808
+        },
+        {
+          "amount_inr": 0.01008,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 336
+        },
+        {
+          "amount_inr": 0.01386,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 462
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "4e2796264ecb60f3aece3bcaaa216b26ca54fc14b7e3c57454a2218cfd63cfd5",
+      "receipt_id": "rcpt-0011-f0deac9b",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 11,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b40f-a5e8-7782-afe9-f887242cdbef",
+      "token_counts": {
+        "cached_input_tokens": 7808,
+        "input_tokens": 19222,
+        "output_tokens": 798,
+        "reasoning_output_tokens": 462,
+        "requests": 1,
+        "total_tokens": 20020
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.153066,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.11408,
+          "component": "input_uncached",
+          "quantity": 11408,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "quantity": 7808,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0102,
+          "component": "output_uncached",
+          "quantity": 340,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.01317,
+          "component": "reasoning_output",
+          "quantity": 439,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "4e2796264ecb60f3aece3bcaaa216b26ca54fc14b7e3c57454a2218cfd63cfd5",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.11408,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 11408
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 7808
+        },
+        {
+          "amount_inr": 0.0102,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 340
+        },
+        {
+          "amount_inr": 0.01317,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 439
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "5e4e0db7d15b9e5e69b9bf1990ef992ae93f47ba013fdaf4135afb52dd7bc4de",
+      "receipt_id": "rcpt-0012-b40b1d73",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 12,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b40f-a68e-76f2-9cfe-f93ac9816916",
+      "token_counts": {
+        "cached_input_tokens": 7808,
+        "input_tokens": 19216,
+        "output_tokens": 779,
+        "reasoning_output_tokens": 439,
+        "requests": 1,
+        "total_tokens": 19995
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.159376,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.1143,
+          "component": "input_uncached",
+          "quantity": 11430,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "quantity": 7808,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.01116,
+          "component": "output_uncached",
+          "quantity": 372,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0183,
+          "component": "reasoning_output",
+          "quantity": 610,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "5e4e0db7d15b9e5e69b9bf1990ef992ae93f47ba013fdaf4135afb52dd7bc4de",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.1143,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 11430
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 7808
+        },
+        {
+          "amount_inr": 0.01116,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 372
+        },
+        {
+          "amount_inr": 0.0183,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 610
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "f621c64d8687ab7e94372be216e423254ed1b889b43a2f1aab91b5e7e81ddfa6",
+      "receipt_id": "rcpt-0013-18110afd",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 13,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b40f-a73b-7e61-a764-ac81b58fb99d",
+      "token_counts": {
+        "cached_input_tokens": 7808,
+        "input_tokens": 19238,
+        "output_tokens": 982,
+        "reasoning_output_tokens": 610,
+        "requests": 1,
+        "total_tokens": 20220
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.219026,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.13237,
+          "component": "input_uncached",
+          "quantity": 13237,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "quantity": 7808,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.00807,
+          "component": "output_uncached",
+          "quantity": 269,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.06297,
+          "component": "reasoning_output",
+          "quantity": 2099,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "f621c64d8687ab7e94372be216e423254ed1b889b43a2f1aab91b5e7e81ddfa6",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.13237,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 13237
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 7808
+        },
+        {
+          "amount_inr": 0.00807,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 269
+        },
+        {
+          "amount_inr": 0.06297,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 2099
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "75ac8836d708d108be5724ef78bc255bd898eb021b9ce5cdf6f0e0aba287be7f",
+      "receipt_id": "rcpt-0014-3e4cefd1",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 14,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b410-6b89-7a70-b305-76ab46d3143a",
+      "token_counts": {
+        "cached_input_tokens": 7808,
+        "input_tokens": 21045,
+        "output_tokens": 2368,
+        "reasoning_output_tokens": 2099,
+        "requests": 1,
+        "total_tokens": 23413
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.221286,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.13241,
+          "component": "input_uncached",
+          "quantity": 13241,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "quantity": 7808,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.00843,
+          "component": "output_uncached",
+          "quantity": 281,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.06483,
+          "component": "reasoning_output",
+          "quantity": 2161,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "75ac8836d708d108be5724ef78bc255bd898eb021b9ce5cdf6f0e0aba287be7f",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.13241,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 13241
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 7808
+        },
+        {
+          "amount_inr": 0.00843,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 281
+        },
+        {
+          "amount_inr": 0.06483,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 2161
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "d90f68bc98cc4d702f5008aa690a6d078a906d92b9ab30fd3bf50dddb9a470bf",
+      "receipt_id": "rcpt-0015-13e6dfac",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 15,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b410-6d38-76f3-a6ec-cb9a1d83bf73",
+      "token_counts": {
+        "cached_input_tokens": 7808,
+        "input_tokens": 21049,
+        "output_tokens": 2442,
+        "reasoning_output_tokens": 2161,
+        "requests": 1,
+        "total_tokens": 23491
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.191096,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.13237,
+          "component": "input_uncached",
+          "quantity": 13237,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "quantity": 7808,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.00738,
+          "component": "output_uncached",
+          "quantity": 246,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.03573,
+          "component": "reasoning_output",
+          "quantity": 1191,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "d90f68bc98cc4d702f5008aa690a6d078a906d92b9ab30fd3bf50dddb9a470bf",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.13237,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 13237
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 7808
+        },
+        {
+          "amount_inr": 0.00738,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 246
+        },
+        {
+          "amount_inr": 0.03573,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 1191
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "c3684c6620636507bcebf3994254f979babfbf504e34196e43664f4aacd87442",
+      "receipt_id": "rcpt-0016-2089d84e",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 16,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b410-6e3b-7073-a7ba-a466a8048dc3",
+      "token_counts": {
+        "cached_input_tokens": 7808,
+        "input_tokens": 21045,
+        "output_tokens": 1437,
+        "reasoning_output_tokens": 1191,
+        "requests": 1,
+        "total_tokens": 22482
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.217396,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.13239,
+          "component": "input_uncached",
+          "quantity": 13239,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "quantity": 7808,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.00759,
+          "component": "output_uncached",
+          "quantity": 253,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0618,
+          "component": "reasoning_output",
+          "quantity": 2060,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "c3684c6620636507bcebf3994254f979babfbf504e34196e43664f4aacd87442",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.13239,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 13239
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 7808
+        },
+        {
+          "amount_inr": 0.00759,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 253
+        },
+        {
+          "amount_inr": 0.0618,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 2060
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "7c12bd8994a45511385c028c9668557339aaaf234c4cae48006549a50aed9f72",
+      "receipt_id": "rcpt-0017-a7375350",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 17,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b410-6f3e-7fb2-a34c-ceb0575e0304",
+      "token_counts": {
+        "cached_input_tokens": 7808,
+        "input_tokens": 21047,
+        "output_tokens": 2313,
+        "reasoning_output_tokens": 2060,
+        "requests": 1,
+        "total_tokens": 23360
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.193106,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.13237,
+          "component": "input_uncached",
+          "quantity": 13237,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "quantity": 7808,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.00633,
+          "component": "output_uncached",
+          "quantity": 211,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.03879,
+          "component": "reasoning_output",
+          "quantity": 1293,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "7c12bd8994a45511385c028c9668557339aaaf234c4cae48006549a50aed9f72",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.13237,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 13237
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 7808
+        },
+        {
+          "amount_inr": 0.00633,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 211
+        },
+        {
+          "amount_inr": 0.03879,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 1293
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "71c44a0e9409b0c9d7b3559a424ccd22ee6cad083ecd8caafafbf79515878e20",
+      "receipt_id": "rcpt-0018-12e7a9bf",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 18,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b410-7042-7770-99e4-8bbeda4804e3",
+      "token_counts": {
+        "cached_input_tokens": 7808,
+        "input_tokens": 21045,
+        "output_tokens": 1504,
+        "reasoning_output_tokens": 1293,
+        "requests": 1,
+        "total_tokens": 22549
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.347206,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.14661,
+          "component": "input_uncached",
+          "quantity": 14661,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "quantity": 7808,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.06603,
+          "component": "output_uncached",
+          "quantity": 2201,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.11895,
+          "component": "reasoning_output",
+          "quantity": 3965,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "71c44a0e9409b0c9d7b3559a424ccd22ee6cad083ecd8caafafbf79515878e20",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.14661,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 14661
+        },
+        {
+          "amount_inr": 0.015616,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 7808
+        },
+        {
+          "amount_inr": 0.06603,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 2201
+        },
+        {
+          "amount_inr": 0.11895,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 3965
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "cb5f65970918e15f7a2437928015167bc4d07c3c1a9aba580d865e57fec75751",
+      "receipt_id": "rcpt-0019-059e4208",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 19,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b411-049b-7423-ab02-ee9203bd3858",
+      "token_counts": {
+        "cached_input_tokens": 7808,
+        "input_tokens": 22469,
+        "output_tokens": 6166,
+        "reasoning_output_tokens": 3965,
+        "requests": 1,
+        "total_tokens": 28635
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.01441,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.013885,
+          "component": "input_uncached",
+          "quantity": 2777,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 5.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 1.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.000525,
+          "component": "output_uncached",
+          "quantity": 35,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "typesafe/jev-1.13-20260917",
+      "prev_receipt_hash": "cb5f65970918e15f7a2437928015167bc4d07c3c1a9aba580d865e57fec75751",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.013885,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 5.0,
+          "tokens": 2777
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "rate_inr_per_1m": 1.0,
+          "tokens": 0
+        },
+        {
+          "amount_inr": 0.000525,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 35
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 0
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "e862a7311021106c3a4e6a87f64ab2dde201b630d1edc98b4211bf56dfa754d7",
+      "receipt_id": "rcpt-0020-666abcab",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 20,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "screening_confirm",
+      "thread_id": "01a2b411-049b-7423-ab02-ee9203bd3858",
+      "token_counts": {
+        "cached_input_tokens": 0,
+        "input_tokens": 2777,
+        "output_tokens": 35,
+        "reasoning_output_tokens": 0,
+        "requests": 1,
+        "total_tokens": 2812
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.844394,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.26841,
+          "component": "input_uncached",
+          "quantity": 26841,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.291584,
+          "component": "cached_input",
+          "quantity": 145792,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.06165,
+          "component": "output_uncached",
+          "quantity": 2055,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.22275,
+          "component": "reasoning_output",
+          "quantity": 7425,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "e862a7311021106c3a4e6a87f64ab2dde201b630d1edc98b4211bf56dfa754d7",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.26841,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 26841
+        },
+        {
+          "amount_inr": 0.291584,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 145792
+        },
+        {
+          "amount_inr": 0.06165,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 2055
+        },
+        {
+          "amount_inr": 0.22275,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 7425
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "239daf3b11c9fbdd6abd089daed0086e5427326de950c364a5375a4141fed8da",
+      "receipt_id": "rcpt-0021-7175dc90",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 21,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b437-9533-7273-8bc2-1dfe1b9973ec",
+      "token_counts": {
+        "cached_input_tokens": 145792,
+        "input_tokens": 172633,
+        "output_tokens": 9480,
+        "reasoning_output_tokens": 7425,
+        "requests": 6,
+        "total_tokens": 182113
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.02834,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.027605,
+          "component": "input_uncached",
+          "quantity": 5521,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 5.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 1.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.000735,
+          "component": "output_uncached",
+          "quantity": 49,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "typesafe/jev-1.13-20260917",
+      "prev_receipt_hash": "239daf3b11c9fbdd6abd089daed0086e5427326de950c364a5375a4141fed8da",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.027605,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 5.0,
+          "tokens": 5521
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "rate_inr_per_1m": 1.0,
+          "tokens": 0
+        },
+        {
+          "amount_inr": 0.000735,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 49
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 0
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "cbda845e55da118631a298ec85f3958c00341e5965b95130d8ff97e9f1157d58",
+      "receipt_id": "rcpt-0022-a4f599b9",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 22,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "guardian",
+      "thread_id": "01a2b437-9533-7273-8bc2-1dfe1b9973ec",
+      "token_counts": {
+        "cached_input_tokens": 0,
+        "input_tokens": 5521,
+        "output_tokens": 49,
+        "reasoning_output_tokens": 0,
+        "requests": 1,
+        "total_tokens": 5570
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 2.514522,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.58744,
+          "component": "input_uncached",
+          "quantity": 58744,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.776192,
+          "component": "cached_input",
+          "quantity": 388096,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.29448,
+          "component": "output_uncached",
+          "quantity": 9816,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.85641,
+          "component": "reasoning_output",
+          "quantity": 28547,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "cbda845e55da118631a298ec85f3958c00341e5965b95130d8ff97e9f1157d58",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.58744,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 58744
+        },
+        {
+          "amount_inr": 0.776192,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 388096
+        },
+        {
+          "amount_inr": 0.29448,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 9816
+        },
+        {
+          "amount_inr": 0.85641,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 28547
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "e0787a0aecbdfbfe730a43f43574844eff705c87d63b64c7e7abd46ce5d78345",
+      "receipt_id": "rcpt-0023-ea3e310d",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 23,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b443-1202-7cb3-b5dc-2e8c14aa103e",
+      "token_counts": {
+        "cached_input_tokens": 388096,
+        "input_tokens": 446840,
+        "output_tokens": 38363,
+        "reasoning_output_tokens": 28547,
+        "requests": 9,
+        "total_tokens": 485203
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 10.625294,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 1.43439,
+          "component": "input_uncached",
+          "quantity": 143439,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 6.197504,
+          "component": "cached_input",
+          "quantity": 3098752,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.89556,
+          "component": "output_uncached",
+          "quantity": 29852,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 2.09784,
+          "component": "reasoning_output",
+          "quantity": 69928,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "e0787a0aecbdfbfe730a43f43574844eff705c87d63b64c7e7abd46ce5d78345",
+      "rate_breakdown": [
+        {
+          "amount_inr": 1.43439,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 143439
+        },
+        {
+          "amount_inr": 6.197504,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 3098752
+        },
+        {
+          "amount_inr": 0.89556,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 29852
+        },
+        {
+          "amount_inr": 2.09784,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 69928
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "086a2b790dd3cf2003ee8565b385dffc36e62647d32d6e14037ea33fdb30cb58",
+      "receipt_id": "rcpt-0024-c24785f1",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 24,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b446-3940-7b13-8a96-31fd71a2d2ce",
+      "token_counts": {
+        "cached_input_tokens": 3098752,
+        "input_tokens": 3242191,
+        "output_tokens": 99780,
+        "reasoning_output_tokens": 69928,
+        "requests": 29,
+        "total_tokens": 3341971
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 15.137812,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 2.48863,
+          "component": "input_uncached",
+          "quantity": 248863,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 9.917952,
+          "component": "cached_input",
+          "quantity": 4958976,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 1.14144,
+          "component": "output_uncached",
+          "quantity": 38048,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 1.58979,
+          "component": "reasoning_output",
+          "quantity": 52993,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "086a2b790dd3cf2003ee8565b385dffc36e62647d32d6e14037ea33fdb30cb58",
+      "rate_breakdown": [
+        {
+          "amount_inr": 2.48863,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 248863
+        },
+        {
+          "amount_inr": 9.917952,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 4958976
+        },
+        {
+          "amount_inr": 1.14144,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 38048
+        },
+        {
+          "amount_inr": 1.58979,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 52993
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "af2d9e14944a6a8a7b24def010539a0393faa114a2c04a3653b849986a31ea8d",
+      "receipt_id": "rcpt-0025-bd96ba13",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 25,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b446-3940-7b13-8a96-32067e50aff9",
+      "token_counts": {
+        "cached_input_tokens": 4958976,
+        "input_tokens": 5207839,
+        "output_tokens": 91041,
+        "reasoning_output_tokens": 52993,
+        "requests": 42,
+        "total_tokens": 5298880
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.123985,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.121045,
+          "component": "input_uncached",
+          "quantity": 24209,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 5.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 1.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.00294,
+          "component": "output_uncached",
+          "quantity": 196,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "typesafe/jev-1.13-20260917",
+      "prev_receipt_hash": "af2d9e14944a6a8a7b24def010539a0393faa114a2c04a3653b849986a31ea8d",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.121045,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 5.0,
+          "tokens": 24209
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "rate_inr_per_1m": 1.0,
+          "tokens": 0
+        },
+        {
+          "amount_inr": 0.00294,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 196
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 0
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "d6aab370457469c2b00e414736011bb241d32df3aca0bdf1768a6b3c0943cdf1",
+      "receipt_id": "rcpt-0026-3ada8d6b",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 26,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "guardian",
+      "thread_id": "01a2b446-3940-7b13-8a96-32067e50aff9",
+      "token_counts": {
+        "cached_input_tokens": 0,
+        "input_tokens": 24209,
+        "output_tokens": 196,
+        "reasoning_output_tokens": 0,
+        "requests": 4,
+        "total_tokens": 24405
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 28.19007,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 2.94049,
+          "component": "input_uncached",
+          "quantity": 294049,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 18.70208,
+          "component": "cached_input",
+          "quantity": 9351040,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 2.94,
+          "component": "output_uncached",
+          "quantity": 98000,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 3.6075,
+          "component": "reasoning_output",
+          "quantity": 120250,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "d6aab370457469c2b00e414736011bb241d32df3aca0bdf1768a6b3c0943cdf1",
+      "rate_breakdown": [
+        {
+          "amount_inr": 2.94049,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 294049
+        },
+        {
+          "amount_inr": 18.70208,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 9351040
+        },
+        {
+          "amount_inr": 2.94,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 98000
+        },
+        {
+          "amount_inr": 3.6075,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 120250
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "72b95722b7b47494da6adc753bc54364146c6e2ee47ffa55cc4cdb829bd43a90",
+      "receipt_id": "rcpt-0027-e350d4d3",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 27,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b446-3942-74e3-9b60-2574913b6b55",
+      "token_counts": {
+        "cached_input_tokens": 9351040,
+        "input_tokens": 9645089,
+        "output_tokens": 218250,
+        "reasoning_output_tokens": 120250,
+        "requests": 49,
+        "total_tokens": 9863339
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 0.032385,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 0.03165,
+          "component": "input_uncached",
+          "quantity": 6330,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 5.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 1.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.000735,
+          "component": "output_uncached",
+          "quantity": 49,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "quantity": 0,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 15.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "typesafe/jev-1.13-20260917",
+      "prev_receipt_hash": "72b95722b7b47494da6adc753bc54364146c6e2ee47ffa55cc4cdb829bd43a90",
+      "rate_breakdown": [
+        {
+          "amount_inr": 0.03165,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 5.0,
+          "tokens": 6330
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "cached_input",
+          "rate_inr_per_1m": 1.0,
+          "tokens": 0
+        },
+        {
+          "amount_inr": 0.000735,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 49
+        },
+        {
+          "amount_inr": 0.0,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 15.0,
+          "tokens": 0
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "404c6eb7fdc4b0ee4155cb1ea97a3b4edb400426b3cd2a1f15787fe370a29769",
+      "receipt_id": "rcpt-0028-617e7e04",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 28,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "guardian",
+      "thread_id": "01a2b446-3942-74e3-9b60-2574913b6b55",
+      "token_counts": {
+        "cached_input_tokens": 0,
+        "input_tokens": 6330,
+        "output_tokens": 49,
+        "reasoning_output_tokens": 0,
+        "requests": 1,
+        "total_tokens": 6379
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 9.919456,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 1.39337,
+          "component": "input_uncached",
+          "quantity": 139337,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 6.054656,
+          "component": "cached_input",
+          "quantity": 3027328,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 0.94575,
+          "component": "output_uncached",
+          "quantity": 31525,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 1.52568,
+          "component": "reasoning_output",
+          "quantity": 50856,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "404c6eb7fdc4b0ee4155cb1ea97a3b4edb400426b3cd2a1f15787fe370a29769",
+      "rate_breakdown": [
+        {
+          "amount_inr": 1.39337,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 139337
+        },
+        {
+          "amount_inr": 6.054656,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 3027328
+        },
+        {
+          "amount_inr": 0.94575,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 31525
+        },
+        {
+          "amount_inr": 1.52568,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 50856
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "7c6708e7eda2f12de1d4bf1df756b650d932bd5447e14e3f1216a50345efe36e",
+      "receipt_id": "rcpt-0029-d12304e2",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 29,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b446-3943-77b0-bebf-a4d32d6d133c",
+      "token_counts": {
+        "cached_input_tokens": 3027328,
+        "input_tokens": 3166665,
+        "output_tokens": 82381,
+        "reasoning_output_tokens": 50856,
+        "requests": 34,
+        "total_tokens": 3249046
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    },
+    {
+      "amount_inr": 11.887198,
+      "currency": "INR",
+      "disclaimer": "estimated from real Sarvam usage tokens, not a bill",
+      "kind": "sarvam_usage_receipt",
+      "line_items": [
+        {
+          "amount_inr": 1.80908,
+          "component": "input_uncached",
+          "quantity": 180908,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 10.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 7.271168,
+          "component": "cached_input",
+          "quantity": 3635584,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 2.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 1.42188,
+          "component": "output_uncached",
+          "quantity": 47396,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        },
+        {
+          "amount_inr": 1.38507,
+          "component": "reasoning_output",
+          "quantity": 46169,
+          "tool": "sarvam_usage",
+          "unit": "tokens",
+          "unit_price_inr": 30.0,
+          "unit_price_unit": "per_1m_tokens"
+        }
+      ],
+      "model": "dsv4.1-flash",
+      "prev_receipt_hash": "7c6708e7eda2f12de1d4bf1df756b650d932bd5447e14e3f1216a50345efe36e",
+      "rate_breakdown": [
+        {
+          "amount_inr": 1.80908,
+          "component": "input_uncached",
+          "rate_inr_per_1m": 10.0,
+          "tokens": 180908
+        },
+        {
+          "amount_inr": 7.271168,
+          "component": "cached_input",
+          "rate_inr_per_1m": 2.0,
+          "tokens": 3635584
+        },
+        {
+          "amount_inr": 1.42188,
+          "component": "output_uncached",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 47396
+        },
+        {
+          "amount_inr": 1.38507,
+          "component": "reasoning_output",
+          "rate_inr_per_1m": 30.0,
+          "tokens": 46169
+        }
+      ],
+      "rate_card_version": "2026-12-01",
+      "receipt_hash": "55e58d8bec144f09f2f02daa5936412bff80528e77154385b1f1ce7a7ec331cd",
+      "receipt_id": "rcpt-0030-2704c667",
+      "reports_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/reports.jsonl",
+      "schema_version": "1.0",
+      "sequence": 30,
+      "snapshot_offset": 529555,
+      "snapshot_seq": 1793,
+      "source": "sarvam_usage",
+      "task": "turn",
+      "thread_id": "01a2b446-3943-77b0-bebf-a4e33bf8c27c",
+      "token_counts": {
+        "cached_input_tokens": 3635584,
+        "input_tokens": 3816492,
+        "output_tokens": 93565,
+        "reasoning_output_tokens": 46169,
+        "requests": 36,
+        "total_tokens": 3910057
+      },
+      "usage_file": "01a2b3e4-db01-7a30-b5b2-98b9775f2696/snapshot.json"
+    }
+  ]
+}

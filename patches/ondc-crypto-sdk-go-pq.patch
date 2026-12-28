@@ -1,0 +1,979 @@
+diff --git a/envelope.go b/envelope.go
+new file mode 100644
+index 0000000..48a13a4
+--- /dev/null
++++ b/envelope.go
+@@ -0,0 +1,119 @@
++package ondccrypto
++
++import (
++	"crypto/aes"
++	"crypto/cipher"
++	"crypto/mlkem"
++	"crypto/rand"
++	"errors"
++	"fmt"
++	"io"
++)
++
++const (
++	// EnvelopeVersion is the current payload envelope version.
++	EnvelopeVersion = 1
++	// EnvelopeAlgorithm names the hybrid KEM + AEAD construction.
++	EnvelopeAlgorithm = "ML-KEM-768+AES-256-GCM"
++)
++
++var (
++	// ErrEnvelopeInvalid is returned for a malformed or unsupported envelope.
++	ErrEnvelopeInvalid = errors.New("ondccrypto: invalid envelope")
++	// ErrEnvelopeExpired is returned when the envelope timestamp is outside the allowed skew.
++	ErrEnvelopeExpired = errors.New("ondccrypto: envelope timestamp outside allowed window")
++	// ErrEnvelopeTampered is returned when AEAD authentication fails.
++	ErrEnvelopeTampered = errors.New("ondccrypto: envelope authentication failed")
++)
++
++// Envelope carries an ML-KEM-768 encapsulated key and an AES-256-GCM ciphertext.
++type Envelope struct {
++	Version       int    `json:"version"`
++	Algorithm     string `json:"algorithm"`
++	Timestamp     int64  `json:"timestamp"`
++	KEMCiphertext []byte `json:"kem_ciphertext"`
++	Nonce         []byte `json:"nonce"`
++	Ciphertext    []byte `json:"ciphertext"`
++}
++
++func (e *Envelope) aad() []byte {
++	return []byte(fmt.Sprintf(
++		"ONDC-ENVELOPE\nversion: %d\nalgorithm: %s\ntimestamp: %d",
++		e.Version,
++		e.Algorithm,
++		e.Timestamp,
++	))
++}
++
++// SealEnvelope encrypts plaintext to the recipient's ML-KEM-768 encapsulation
++// key. The shared secret keys AES-256-GCM, and the envelope header is bound as
++// additional authenticated data.
++func SealEnvelope(recipient *mlkem.EncapsulationKey768, plaintext []byte, timestamp int64) (*Envelope, error) {
++	if recipient == nil {
++		return nil, errors.New("ondccrypto: nil ML-KEM-768 encapsulation key")
++	}
++	sharedKey, kemCiphertext := recipient.Encapsulate()
++	block, err := aes.NewCipher(sharedKey)
++	if err != nil {
++		return nil, err
++	}
++	gcm, err := cipher.NewGCM(block)
++	if err != nil {
++		return nil, err
++	}
++	nonce := make([]byte, gcm.NonceSize())
++	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
++		return nil, err
++	}
++	env := &Envelope{
++		Version:       EnvelopeVersion,
++		Algorithm:     EnvelopeAlgorithm,
++		Timestamp:     timestamp,
++		KEMCiphertext: kemCiphertext,
++		Nonce:         nonce,
++	}
++	env.Ciphertext = gcm.Seal(nil, nonce, plaintext, env.aad())
++	return env, nil
++}
++
++// OpenEnvelope decrypts an envelope with the recipient's ML-KEM-768
++// decapsulation key. It rejects envelopes outside the timestamp skew window
++// and any tampering with the ciphertext, nonce, KEM ciphertext, or header.
++func OpenEnvelope(recipient *mlkem.DecapsulationKey768, env *Envelope, now, maxSkew int64) ([]byte, error) {
++	if recipient == nil || env == nil {
++		return nil, ErrEnvelopeInvalid
++	}
++	if env.Version != EnvelopeVersion || env.Algorithm != EnvelopeAlgorithm {
++		return nil, ErrEnvelopeInvalid
++	}
++	if maxSkew < 0 {
++		return nil, ErrEnvelopeInvalid
++	}
++	delta := now - env.Timestamp
++	if delta < 0 {
++		delta = -delta
++	}
++	if delta > maxSkew {
++		return nil, ErrEnvelopeExpired
++	}
++	sharedKey, err := recipient.Decapsulate(env.KEMCiphertext)
++	if err != nil {
++		return nil, fmt.Errorf("%w: %v", ErrEnvelopeInvalid, err)
++	}
++	block, err := aes.NewCipher(sharedKey)
++	if err != nil {
++		return nil, err
++	}
++	gcm, err := cipher.NewGCM(block)
++	if err != nil {
++		return nil, err
++	}
++	if len(env.Nonce) != gcm.NonceSize() {
++		return nil, ErrEnvelopeInvalid
++	}
++	plaintext, err := gcm.Open(nil, env.Nonce, env.Ciphertext, env.aad())
++	if err != nil {
++		return nil, ErrEnvelopeTampered
++	}
++	return plaintext, nil
++}
+diff --git a/go.mod b/go.mod
+index 8f29135..08e113c 100644
+--- a/go.mod
++++ b/go.mod
+@@ -1,6 +1,6 @@
+ module github.com/ONDC-Official/ondc-crypto-sdk-go
+ 
+-go 1.21
++go 1.27
+ 
+ require golang.org/x/crypto v0.32.0
+ 
+diff --git a/legacycompat_disabled.go b/legacycompat_disabled.go
+new file mode 100644
+index 0000000..5c6244b
+--- /dev/null
++++ b/legacycompat_disabled.go
+@@ -0,0 +1,22 @@
++//go:build !legacycompat
++
++package ondccrypto
++
++import (
++	"crypto/ed25519"
++	"net/http"
++	"time"
++)
++
++// LegacyCompatEnabled reports whether the legacy-only verification path is
++// compiled in. It is false without -tags legacycompat.
++func LegacyCompatEnabled() bool { return false }
++
++// VerifyLegacyOnly is unavailable without -tags legacycompat.
++func VerifyLegacyOnly(h http.Header, body []byte, edPub ed25519.PublicKey, now time.Time) error {
++	return ErrLegacyCompatDisabled
++}
++
++func verifyLegacyOnly(h http.Header, body []byte, edPub ed25519.PublicKey, now time.Time) error {
++	return ErrLegacyCompatDisabled
++}
+diff --git a/legacycompat_enabled.go b/legacycompat_enabled.go
+new file mode 100644
+index 0000000..8b8a5e8
+--- /dev/null
++++ b/legacycompat_enabled.go
+@@ -0,0 +1,42 @@
++//go:build legacycompat
++
++package ondccrypto
++
++import (
++	"crypto/ed25519"
++	"crypto/subtle"
++	"net/http"
++	"time"
++)
++
++// LegacyCompatEnabled reports whether the legacy-only verification path is
++// compiled in. It is true only with -tags legacycompat.
++func LegacyCompatEnabled() bool { return true }
++
++// VerifyLegacyOnly verifies a legacy Ed25519-only request (no PQC headers).
++// This path exists only with -tags legacycompat and is covered by the
++// time-bound legacy_compat exception.
++func VerifyLegacyOnly(h http.Header, body []byte, edPub ed25519.PublicKey, now time.Time) error {
++	if h.Get(HeaderPQCAlgorithm) != "" || h.Get(HeaderPQCSignature) != "" {
++		return ErrPQCHeaderIncomplete
++	}
++	auth, err := ParseAuthorization(h.Get(HeaderAuthorization))
++	if err != nil {
++		return err
++	}
++	if auth.Algorithm != LegacyAlgorithm {
++		return ErrAuthorizationMalformed
++	}
++	if !RequestWindowValid(auth.Created, auth.Expires, now) {
++		return ErrRequestExpired
++	}
++	digestHeader := DigestHeader(body)
++	if subtle.ConstantTimeCompare([]byte(h.Get(HeaderDigest)), []byte(digestHeader)) != 1 {
++		return ErrDigestMismatch
++	}
++	return VerifyLegacyAuthorization(edPub, auth.Created, auth.Expires, digestHeader, auth.Signature)
++}
++
++func verifyLegacyOnly(h http.Header, body []byte, edPub ed25519.PublicKey, now time.Time) error {
++	return VerifyLegacyOnly(h, body, edPub, now)
++}
+diff --git a/legacycompat_test.go b/legacycompat_test.go
+new file mode 100644
+index 0000000..1aa22d3
+--- /dev/null
++++ b/legacycompat_test.go
+@@ -0,0 +1,51 @@
++package ondccrypto
++
++import (
++	"errors"
++	"testing"
++	"time"
++)
++
++func TestLegacyCompatEnabledWithTag(t *testing.T) {
++	if !LegacyCompatEnabled() {
++		t.Skip("legacycompat build tag not enabled")
++	}
++	edPriv, edPub := testEd25519Key(t, 30)
++	_, pqcPub := testMLDSAKey(t, 31)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"legacy":true}`)
++
++	h, err := SignRequest(edPriv, nil, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	res, err := VerifyRequest(h, body, edPub, pqcPub, ModeTransition, created.Add(time.Second))
++	if err != nil {
++		t.Fatalf("VerifyRequest transition with legacycompat: %v", err)
++	}
++	if !res.LegacyCompatUsed || res.PQCVerified {
++		t.Fatalf("unexpected result: %+v", res)
++	}
++	if _, err := VerifyRequest(h, body, edPub, pqcPub, ModeStrict, created.Add(time.Second)); !errors.Is(err, ErrPQCRequired) {
++		t.Fatalf("strict mode must still reject legacy-only: %v", err)
++	}
++}
++
++func TestLegacyCompatDisabledWithoutTag(t *testing.T) {
++	if LegacyCompatEnabled() {
++		t.Skip("legacycompat build tag enabled")
++	}
++	edPriv, edPub := testEd25519Key(t, 32)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"legacy":false}`)
++
++	h, err := SignRequest(edPriv, nil, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	if err := VerifyLegacyOnly(h, body, edPub, created.Add(time.Second)); !errors.Is(err, ErrLegacyCompatDisabled) {
++		t.Fatalf("VerifyLegacyOnly error = %v, want ErrLegacyCompatDisabled", err)
++	}
++}
+diff --git a/pqc.go b/pqc.go
+new file mode 100644
+index 0000000..9190f70
+--- /dev/null
++++ b/pqc.go
+@@ -0,0 +1,90 @@
++package ondccrypto
++
++import (
++	"crypto/mldsa"
++	"encoding/base64"
++	"errors"
++	"fmt"
++	"net/http"
++	"strings"
++)
++
++const (
++	// HeaderAuthorization carries the existing ONDC Ed25519 signature only.
++	HeaderAuthorization = "Authorization"
++	// HeaderDigest carries the BLAKE-512 body digest.
++	HeaderDigest = "Digest"
++	// HeaderPQCAlgorithm names the post-quantum signature algorithm.
++	HeaderPQCAlgorithm = "X-ONDC-PQC-Algorithm"
++	// HeaderPQCSignature carries the base64 ML-DSA-65 signature.
++	HeaderPQCSignature = "X-ONDC-PQC-Signature"
++
++	// PQCAlgorithmMLDSA65 is the only PQC algorithm this package accepts.
++	PQCAlgorithmMLDSA65 = "ML-DSA-65"
++	// LegacyAlgorithm is the existing ONDC authorization algorithm.
++	LegacyAlgorithm = "ed25519"
++	// DigestAlgorithm is the ONDC body digest algorithm.
++	DigestAlgorithm = "BLAKE-512"
++)
++
++var (
++	// ErrPQCHeaderIncomplete is returned when only one PQC header is present.
++	ErrPQCHeaderIncomplete = errors.New("ondccrypto: PQC headers must include both algorithm and signature")
++	// ErrUnsupportedPQCAlgorithm is returned for any algorithm other than ML-DSA-65.
++	ErrUnsupportedPQCAlgorithm = errors.New("ondccrypto: unsupported X-ONDC-PQC-Algorithm")
++	// ErrPQCSignatureInvalid is returned when the ML-DSA-65 signature does not verify.
++	ErrPQCSignatureInvalid = errors.New("ondccrypto: ML-DSA-65 PQC signature is invalid")
++	// ErrPQCRequired is returned when strict mode sees no PQC headers.
++	ErrPQCRequired = errors.New("ondccrypto: strict mode requires a valid ML-DSA-65 PQC signature header")
++)
++
++// PQCSigningString builds the canonical message for the ML-DSA-65 signature.
++// It is domain-separated from the Ed25519 signing string and binds the same
++// created, expires, and digest values.
++func PQCSigningString(created, expires int64, digestHeader string) string {
++	return fmt.Sprintf("ONDC-PQC-ML-DSA-65\n(created): %d\n(expires): %d\ndigest: %s", created, expires, digestHeader)
++}
++
++// SignPQC signs the PQC signing string with ML-DSA-65.
++func SignPQC(priv *mldsa.PrivateKey, created, expires int64, digestHeader string) ([]byte, error) {
++	if priv == nil {
++		return nil, errors.New("ondccrypto: nil ML-DSA-65 private key")
++	}
++	return priv.SignDeterministic([]byte(PQCSigningString(created, expires, digestHeader)), &mldsa.Options{})
++}
++
++// AttachPQCHeaders writes the ML-DSA-65 signature into separate PQC headers.
++// Authorization is never modified or extended with the PQC signature.
++func AttachPQCHeaders(h http.Header, sig []byte) {
++	h.Set(HeaderPQCAlgorithm, PQCAlgorithmMLDSA65)
++	h.Set(HeaderPQCSignature, base64.StdEncoding.EncodeToString(sig))
++}
++
++// VerifyPQC verifies the X-ONDC-PQC-* headers against the request binding.
++func VerifyPQC(h http.Header, pub *mldsa.PublicKey, created, expires int64, digestHeader string) ([]byte, error) {
++	alg := strings.TrimSpace(h.Get(HeaderPQCAlgorithm))
++	sigB64 := strings.TrimSpace(h.Get(HeaderPQCSignature))
++	if alg == "" && sigB64 == "" {
++		return nil, ErrPQCRequired
++	}
++	if alg == "" || sigB64 == "" {
++		return nil, ErrPQCHeaderIncomplete
++	}
++	if alg != PQCAlgorithmMLDSA65 {
++		return nil, fmt.Errorf("%w: %q", ErrUnsupportedPQCAlgorithm, alg)
++	}
++	if pub == nil {
++		return nil, errors.New("ondccrypto: nil ML-DSA-65 public key")
++	}
++	sig, err := base64.StdEncoding.DecodeString(sigB64)
++	if err != nil {
++		return nil, fmt.Errorf("%w: %v", ErrPQCSignatureInvalid, err)
++	}
++	if len(sig) != mldsa.MLDSA65().SignatureSize() {
++		return nil, fmt.Errorf("%w: signature length %d, want %d", ErrPQCSignatureInvalid, len(sig), mldsa.MLDSA65().SignatureSize())
++	}
++	if err := mldsa.Verify(pub, []byte(PQCSigningString(created, expires, digestHeader)), sig, &mldsa.Options{}); err != nil {
++		return nil, ErrPQCSignatureInvalid
++	}
++	return sig, nil
++}
+diff --git a/pqc_test.go b/pqc_test.go
+new file mode 100644
+index 0000000..8a3231b
+--- /dev/null
++++ b/pqc_test.go
+@@ -0,0 +1,371 @@
++package ondccrypto
++
++import (
++	"bytes"
++	"crypto/ed25519"
++	"crypto/mldsa"
++	"crypto/mlkem"
++	"encoding/base64"
++	"errors"
++	"net/http"
++	"testing"
++	"time"
++)
++
++func testEd25519Key(t *testing.T, seedByte byte) (ed25519.PrivateKey, ed25519.PublicKey) {
++	t.Helper()
++	seed := make([]byte, ed25519.SeedSize)
++	for i := range seed {
++		seed[i] = seedByte + byte(i)
++	}
++	priv := ed25519.NewKeyFromSeed(seed)
++	return priv, priv.Public().(ed25519.PublicKey)
++}
++
++func testMLDSAKey(t *testing.T, seedByte byte) (*mldsa.PrivateKey, *mldsa.PublicKey) {
++	t.Helper()
++	seed := make([]byte, mldsa.PrivateKeySize)
++	for i := range seed {
++		seed[i] = seedByte + byte(i)
++	}
++	priv, err := mldsa.NewPrivateKey(mldsa.MLDSA65(), seed)
++	if err != nil {
++		t.Fatalf("mldsa.NewPrivateKey: %v", err)
++	}
++	return priv, priv.PublicKey()
++}
++
++func TestPQCHeaderSeparation(t *testing.T) {
++	edPriv, _ := testEd25519Key(t, 1)
++	pqcPriv, _ := testMLDSAKey(t, 2)
++
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"hello":"world"}`)
++
++	h, err := SignRequest(edPriv, pqcPriv, "sub-id|ukid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++
++	auth := h.Get(HeaderAuthorization)
++	if !bytes.HasPrefix([]byte(auth), []byte("Signature ")) {
++		t.Fatalf("Authorization prefix = %q", auth[:10])
++	}
++	if !bytes.Contains([]byte(auth), []byte(`algorithm="ed25519"`)) {
++		t.Fatalf("Authorization must stay ed25519: %q", auth)
++	}
++	if bytes.Contains([]byte(auth), []byte(PQCAlgorithmMLDSA65)) {
++		t.Fatalf("Authorization must not carry the PQC algorithm: %q", auth)
++	}
++	if h.Get(HeaderPQCAlgorithm) != PQCAlgorithmMLDSA65 {
++		t.Fatalf("X-ONDC-PQC-Algorithm = %q", h.Get(HeaderPQCAlgorithm))
++	}
++	sig, err := base64.StdEncoding.DecodeString(h.Get(HeaderPQCSignature))
++	if err != nil {
++		t.Fatalf("decode PQC signature: %v", err)
++	}
++	if len(sig) != mldsa.MLDSA65SignatureSize {
++		t.Fatalf("PQC signature length = %d, want %d", len(sig), mldsa.MLDSA65SignatureSize)
++	}
++	if bytes.Contains([]byte(auth), []byte(h.Get(HeaderPQCSignature))) {
++		t.Fatalf("Authorization must not contain the ML-DSA-65 signature")
++	}
++}
++
++func TestVerifyRequestTransitionDualSigned(t *testing.T) {
++	edPriv, edPub := testEd25519Key(t, 3)
++	pqcPriv, pqcPub := testMLDSAKey(t, 4)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":1}`)
++
++	h, err := SignRequest(edPriv, pqcPriv, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	res, err := VerifyRequest(h, body, edPub, pqcPub, ModeTransition, created.Add(10*time.Second))
++	if err != nil {
++		t.Fatalf("VerifyRequest transition: %v", err)
++	}
++	if !res.PQCVerified || res.LegacyCompatUsed {
++		t.Fatalf("unexpected result: %+v", res)
++	}
++	if res.PQCSignatureBytes != mldsa.MLDSA65SignatureSize {
++		t.Fatalf("PQCSignatureBytes = %d", res.PQCSignatureBytes)
++	}
++}
++
++func TestVerifyRequestStrictRejectsLegacyOnly(t *testing.T) {
++	edPriv, edPub := testEd25519Key(t, 5)
++	_, pqcPub := testMLDSAKey(t, 6)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":2}`)
++
++	h, err := SignRequest(edPriv, nil, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	if _, err := VerifyRequest(h, body, edPub, pqcPub, ModeStrict, created.Add(time.Second)); !errors.Is(err, ErrPQCRequired) {
++		t.Fatalf("strict legacy-only error = %v, want ErrPQCRequired", err)
++	}
++}
++
++func TestVerifyRequestTransitionRejectsLegacyOnlyWithoutTag(t *testing.T) {
++	if LegacyCompatEnabled() {
++		t.Skip("legacycompat build tag enabled")
++	}
++	edPriv, edPub := testEd25519Key(t, 7)
++	_, pqcPub := testMLDSAKey(t, 8)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":3}`)
++
++	h, err := SignRequest(edPriv, nil, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	if _, err := VerifyRequest(h, body, edPub, pqcPub, ModeTransition, created.Add(time.Second)); !errors.Is(err, ErrLegacyCompatDisabled) {
++		t.Fatalf("transition legacy-only error = %v, want ErrLegacyCompatDisabled", err)
++	}
++}
++
++func TestVerifyRequestTamperedPQCSignature(t *testing.T) {
++	edPriv, edPub := testEd25519Key(t, 9)
++	pqcPriv, pqcPub := testMLDSAKey(t, 10)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":4}`)
++
++	h, err := SignRequest(edPriv, pqcPriv, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	sig, err := base64.StdEncoding.DecodeString(h.Get(HeaderPQCSignature))
++	if err != nil {
++		t.Fatalf("decode: %v", err)
++	}
++	sig[0] ^= 0x01
++	h.Set(HeaderPQCSignature, base64.StdEncoding.EncodeToString(sig))
++
++	if _, err := VerifyRequest(h, body, edPub, pqcPub, ModeStrict, created.Add(time.Second)); !errors.Is(err, ErrPQCSignatureInvalid) {
++		t.Fatalf("tampered PQC signature error = %v, want ErrPQCSignatureInvalid", err)
++	}
++}
++
++func TestVerifyRequestWrongPQCKey(t *testing.T) {
++	edPriv, edPub := testEd25519Key(t, 11)
++	pqcPriv, _ := testMLDSAKey(t, 12)
++	_, otherPub := testMLDSAKey(t, 13)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":5}`)
++
++	h, err := SignRequest(edPriv, pqcPriv, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	if _, err := VerifyRequest(h, body, edPub, otherPub, ModeStrict, created.Add(time.Second)); !errors.Is(err, ErrPQCSignatureInvalid) {
++		t.Fatalf("wrong PQC key error = %v, want ErrPQCSignatureInvalid", err)
++	}
++}
++
++func TestVerifyRequestIncompletePQCHeaders(t *testing.T) {
++	edPriv, edPub := testEd25519Key(t, 14)
++	pqcPriv, pqcPub := testMLDSAKey(t, 15)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":6}`)
++
++	h, err := SignRequest(edPriv, pqcPriv, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	h.Del(HeaderPQCSignature)
++	if _, err := VerifyRequest(h, body, edPub, pqcPub, ModeStrict, created.Add(time.Second)); !errors.Is(err, ErrPQCHeaderIncomplete) {
++		t.Fatalf("incomplete PQC headers error = %v, want ErrPQCHeaderIncomplete", err)
++	}
++}
++
++func TestVerifyRequestUnsupportedPQCAlgorithm(t *testing.T) {
++	edPriv, edPub := testEd25519Key(t, 16)
++	pqcPriv, pqcPub := testMLDSAKey(t, 17)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":7}`)
++
++	h, err := SignRequest(edPriv, pqcPriv, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	h.Set(HeaderPQCAlgorithm, "ML-DSA-44")
++	if _, err := VerifyRequest(h, body, edPub, pqcPub, ModeStrict, created.Add(time.Second)); !errors.Is(err, ErrUnsupportedPQCAlgorithm) {
++		t.Fatalf("unsupported algorithm error = %v, want ErrUnsupportedPQCAlgorithm", err)
++	}
++}
++
++func TestVerifyRequestTamperedBody(t *testing.T) {
++	edPriv, edPub := testEd25519Key(t, 18)
++	pqcPriv, pqcPub := testMLDSAKey(t, 19)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":8}`)
++
++	h, err := SignRequest(edPriv, pqcPriv, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	if _, err := VerifyRequest(h, []byte(`{"x":9}`), edPub, pqcPub, ModeStrict, created.Add(time.Second)); !errors.Is(err, ErrDigestMismatch) {
++		t.Fatalf("tampered body error = %v, want ErrDigestMismatch", err)
++	}
++}
++
++func TestVerifyRequestExpired(t *testing.T) {
++	edPriv, edPub := testEd25519Key(t, 20)
++	pqcPriv, pqcPub := testMLDSAKey(t, 21)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":10}`)
++
++	h, err := SignRequest(edPriv, pqcPriv, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	if _, err := VerifyRequest(h, body, edPub, pqcPub, ModeStrict, expires.Add(time.Second)); !errors.Is(err, ErrRequestExpired) {
++		t.Fatalf("expired error = %v, want ErrRequestExpired", err)
++	}
++}
++
++func TestVerifyRequestTamperedAuthorization(t *testing.T) {
++	edPriv, edPub := testEd25519Key(t, 22)
++	pqcPriv, pqcPub := testMLDSAKey(t, 23)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":11}`)
++
++	h, err := SignRequest(edPriv, pqcPriv, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest: %v", err)
++	}
++	auth, err := ParseAuthorization(h.Get(HeaderAuthorization))
++	if err != nil {
++		t.Fatalf("ParseAuthorization: %v", err)
++	}
++	auth.Signature[0] ^= 0x01
++	h.Set(HeaderAuthorization, AuthorizationHeader(auth.KeyID, auth.Created, auth.Expires, h.Get(HeaderDigest), auth.Signature))
++	if _, err := VerifyRequest(h, body, edPub, pqcPub, ModeStrict, created.Add(time.Second)); !errors.Is(err, ErrAuthorizationInvalid) {
++		t.Fatalf("tampered authorization error = %v, want ErrAuthorizationInvalid", err)
++	}
++}
++
++func TestEnvelopeRoundTrip(t *testing.T) {
++	dk, err := mlkem.GenerateKey768()
++	if err != nil {
++		t.Fatalf("GenerateKey768: %v", err)
++	}
++	ek := dk.EncapsulationKey()
++	plaintext := []byte(`{"payload":"ondc"}`)
++	ts := int64(1700000000)
++
++	env, err := SealEnvelope(ek, plaintext, ts)
++	if err != nil {
++		t.Fatalf("SealEnvelope: %v", err)
++	}
++	if env.Version != EnvelopeVersion || env.Algorithm != EnvelopeAlgorithm {
++		t.Fatalf("unexpected envelope header: %+v", env)
++	}
++	got, err := OpenEnvelope(dk, env, ts+5, 60)
++	if err != nil {
++		t.Fatalf("OpenEnvelope: %v", err)
++	}
++	if !bytes.Equal(got, plaintext) {
++		t.Fatalf("plaintext mismatch: got %q", got)
++	}
++}
++
++func TestEnvelopeTamper(t *testing.T) {
++	dk, err := mlkem.GenerateKey768()
++	if err != nil {
++		t.Fatalf("GenerateKey768: %v", err)
++	}
++	env, err := SealEnvelope(dk.EncapsulationKey(), []byte("secret"), 1700000000)
++	if err != nil {
++		t.Fatalf("SealEnvelope: %v", err)
++	}
++	env.Ciphertext[0] ^= 0x01
++	if _, err := OpenEnvelope(dk, env, 1700000000, 60); !errors.Is(err, ErrEnvelopeTampered) {
++		t.Fatalf("tampered ciphertext error = %v, want ErrEnvelopeTampered", err)
++	}
++}
++
++func TestEnvelopeTimestamp(t *testing.T) {
++	dk, err := mlkem.GenerateKey768()
++	if err != nil {
++		t.Fatalf("GenerateKey768: %v", err)
++	}
++	env, err := SealEnvelope(dk.EncapsulationKey(), []byte("secret"), 1700000000)
++	if err != nil {
++		t.Fatalf("SealEnvelope: %v", err)
++	}
++	if _, err := OpenEnvelope(dk, env, 1700000100, 60); !errors.Is(err, ErrEnvelopeExpired) {
++		t.Fatalf("expired envelope error = %v, want ErrEnvelopeExpired", err)
++	}
++}
++
++func TestEnvelopeWrongRecipient(t *testing.T) {
++	dk, err := mlkem.GenerateKey768()
++	if err != nil {
++		t.Fatalf("GenerateKey768: %v", err)
++	}
++	other, err := mlkem.GenerateKey768()
++	if err != nil {
++		t.Fatalf("GenerateKey768: %v", err)
++	}
++	env, err := SealEnvelope(dk.EncapsulationKey(), []byte("secret"), 1700000000)
++	if err != nil {
++		t.Fatalf("SealEnvelope: %v", err)
++	}
++	if _, err := OpenEnvelope(other, env, 1700000000, 60); !errors.Is(err, ErrEnvelopeTampered) {
++		t.Fatalf("wrong recipient error = %v, want ErrEnvelopeTampered", err)
++	}
++}
++
++func TestEnvelopeHeaderBinding(t *testing.T) {
++	dk, err := mlkem.GenerateKey768()
++	if err != nil {
++		t.Fatalf("GenerateKey768: %v", err)
++	}
++	env, err := SealEnvelope(dk.EncapsulationKey(), []byte("secret"), 1700000000)
++	if err != nil {
++		t.Fatalf("SealEnvelope: %v", err)
++	}
++	env.Timestamp = 1700000001
++	if _, err := OpenEnvelope(dk, env, 1700000001, 60); !errors.Is(err, ErrEnvelopeTampered) {
++		t.Fatalf("tampered header error = %v, want ErrEnvelopeTampered", err)
++	}
++}
++
++func TestPQCHeadersDoNotMutateAuthorization(t *testing.T) {
++	edPriv, _ := testEd25519Key(t, 24)
++	pqcPriv, _ := testMLDSAKey(t, 25)
++	created := time.Unix(1700000000, 0)
++	expires := time.Unix(1700003600, 0)
++	body := []byte(`{"x":12}`)
++
++	legacyOnly, err := SignRequest(edPriv, nil, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest legacy: %v", err)
++	}
++	dual, err := SignRequest(edPriv, pqcPriv, "sub|kid|ed25519", body, created, expires)
++	if err != nil {
++		t.Fatalf("SignRequest dual: %v", err)
++	}
++	if legacyOnly.Get(HeaderAuthorization) != dual.Get(HeaderAuthorization) {
++		t.Fatalf("Authorization changed when PQC headers were added")
++	}
++	if dual.Get(HeaderPQCAlgorithm) != PQCAlgorithmMLDSA65 {
++		t.Fatalf("missing PQC algorithm header")
++	}
++	var _ http.Header = dual
++}
+diff --git a/verify.go b/verify.go
+new file mode 100644
+index 0000000..959cbf9
+--- /dev/null
++++ b/verify.go
+@@ -0,0 +1,230 @@
++package ondccrypto
++
++import (
++	"crypto/ed25519"
++	"crypto/mldsa"
++	"crypto/subtle"
++	"encoding/base64"
++	"errors"
++	"fmt"
++	"net/http"
++	"regexp"
++	"strconv"
++	"time"
++
++	"golang.org/x/crypto/blake2b"
++)
++
++var (
++	// ErrDigestMismatch is returned when the Digest header does not match the body.
++	ErrDigestMismatch = errors.New("ondccrypto: digest header does not match body")
++	// ErrAuthorizationMalformed is returned when Authorization cannot be parsed.
++	ErrAuthorizationMalformed = errors.New("ondccrypto: malformed Authorization header")
++	// ErrAuthorizationInvalid is returned when the Ed25519 signature does not verify.
++	ErrAuthorizationInvalid = errors.New("ondccrypto: Ed25519 authorization signature is invalid")
++	// ErrRequestExpired is returned when now is outside the created/expires window.
++	ErrRequestExpired = errors.New("ondccrypto: request is outside its created/expires window")
++	// ErrUnknownMode is returned for an unrecognized verification mode.
++	ErrUnknownMode = errors.New("ondccrypto: unknown verification mode")
++	// ErrLegacyCompatDisabled is returned when legacy-only verification is
++	// requested from a build without the legacycompat tag.
++	ErrLegacyCompatDisabled = errors.New("ondccrypto: legacy-only verification requires the legacycompat build tag")
++)
++
++// VerifyMode selects the verification policy.
++type VerifyMode string
++
++const (
++	// ModeTransition accepts dual-signed requests and, with -tags legacycompat,
++	// legacy-only Ed25519 requests.
++	ModeTransition VerifyMode = "transition"
++	// ModeStrict requires a valid ML-DSA-65 PQC header and rejects legacy-only
++	// requests in every build.
++	ModeStrict VerifyMode = "strict"
++)
++
++// Authorization is the parsed ONDC Authorization header.
++type Authorization struct {
++	KeyID     string
++	Algorithm string
++	Created   int64
++	Expires   int64
++	Headers   string
++	Signature []byte
++}
++
++// VerifyResult describes how a request was verified.
++type VerifyResult struct {
++	Mode              VerifyMode
++	KeyID             string
++	PQCVerified       bool
++	PQCAlgorithm      string
++	PQCSignatureBytes int
++	LegacyCompatUsed  bool
++}
++
++var authorizationPattern = regexp.MustCompile(
++	`^Signature keyId="([^"]+)",algorithm="([^"]+)",created="([0-9]+)",expires="([0-9]+)",headers="([^"]+)",signature="([^"]+)"$`,
++)
++
++// DigestHeader returns the ONDC-style BLAKE-512 digest header value for body.
++func DigestHeader(body []byte) string {
++	sum := blake2b.Sum512(body)
++	return DigestAlgorithm + "=" + base64.StdEncoding.EncodeToString(sum[:])
++}
++
++// LegacySigningString builds the canonical signing string for the Ed25519
++// Authorization signature: (created), (expires), and the digest header.
++func LegacySigningString(created, expires int64, digestHeader string) string {
++	return fmt.Sprintf("(created): %d\n(expires): %d\ndigest: %s", created, expires, digestHeader)
++}
++
++// AuthorizationHeader formats the ONDC-style Authorization header. The
++// signature is Ed25519 only; PQC signatures go in separate X-ONDC-PQC-* headers.
++func AuthorizationHeader(keyID string, created, expires int64, digestHeader string, sig []byte) string {
++	return fmt.Sprintf(
++		`Signature keyId="%s",algorithm="%s",created="%d",expires="%d",headers="(created) (expires) digest",signature="%s"`,
++		keyID,
++		LegacyAlgorithm,
++		created,
++		expires,
++		base64.StdEncoding.EncodeToString(sig),
++	)
++}
++
++// ParseAuthorization parses an ONDC Authorization header.
++func ParseAuthorization(header string) (*Authorization, error) {
++	m := authorizationPattern.FindStringSubmatch(header)
++	if m == nil {
++		return nil, ErrAuthorizationMalformed
++	}
++	created, err := strconv.ParseInt(m[3], 10, 64)
++	if err != nil {
++		return nil, ErrAuthorizationMalformed
++	}
++	expires, err := strconv.ParseInt(m[4], 10, 64)
++	if err != nil {
++		return nil, ErrAuthorizationMalformed
++	}
++	sig, err := base64.StdEncoding.DecodeString(m[6])
++	if err != nil {
++		return nil, ErrAuthorizationMalformed
++	}
++	return &Authorization{
++		KeyID:     m[1],
++		Algorithm: m[2],
++		Created:   created,
++		Expires:   expires,
++		Headers:   m[5],
++		Signature: sig,
++	}, nil
++}
++
++// SignLegacyAuthorization signs the ONDC legacy signing string with Ed25519.
++func SignLegacyAuthorization(priv ed25519.PrivateKey, created, expires int64, digestHeader string) ([]byte, error) {
++	if len(priv) != ed25519.PrivateKeySize {
++		return nil, errors.New("ondccrypto: invalid Ed25519 private key")
++	}
++	return ed25519.Sign(priv, []byte(LegacySigningString(created, expires, digestHeader))), nil
++}
++
++// VerifyLegacyAuthorization verifies an Ed25519 signature over the ONDC
++// legacy signing string.
++func VerifyLegacyAuthorization(pub ed25519.PublicKey, created, expires int64, digestHeader string, sig []byte) error {
++	if len(pub) != ed25519.PublicKeySize {
++		return errors.New("ondccrypto: invalid Ed25519 public key")
++	}
++	if !ed25519.Verify(pub, []byte(LegacySigningString(created, expires, digestHeader)), sig) {
++		return ErrAuthorizationInvalid
++	}
++	return nil
++}
++
++// RequestWindowValid reports whether now is inside [created, expires].
++func RequestWindowValid(created, expires int64, now time.Time) bool {
++	unix := now.Unix()
++	return unix >= created && unix <= expires
++}
++
++// SignRequest builds the full header set for a request. Authorization carries
++// only the Ed25519 signature. When pqcPriv is non-nil, the ML-DSA-65 signature
++// is placed in X-ONDC-PQC-Signature with X-ONDC-PQC-Algorithm: ML-DSA-65.
++func SignRequest(edPriv ed25519.PrivateKey, pqcPriv *mldsa.PrivateKey, keyID string, body []byte, created, expires time.Time) (http.Header, error) {
++	if len(edPriv) != ed25519.PrivateKeySize {
++		return nil, errors.New("ondccrypto: invalid Ed25519 private key")
++	}
++	digestHeader := DigestHeader(body)
++	createdUnix := created.Unix()
++	expiresUnix := expires.Unix()
++	edSig, err := SignLegacyAuthorization(edPriv, createdUnix, expiresUnix, digestHeader)
++	if err != nil {
++		return nil, err
++	}
++	h := make(http.Header)
++	h.Set(HeaderDigest, digestHeader)
++	h.Set(HeaderAuthorization, AuthorizationHeader(keyID, createdUnix, expiresUnix, digestHeader, edSig))
++	if pqcPriv != nil {
++		pqcSig, err := SignPQC(pqcPriv, createdUnix, expiresUnix, digestHeader)
++		if err != nil {
++			return nil, err
++		}
++		AttachPQCHeaders(h, pqcSig)
++	}
++	return h, nil
++}
++
++// VerifyRequest verifies a request in transition or strict mode.
++//
++// Both modes verify the Ed25519 Authorization signature and the BLAKE-512
++// digest. Strict mode always requires a valid ML-DSA-65 PQC header and rejects
++// legacy-only requests. Transition mode accepts dual-signed requests and, only
++// when built with -tags legacycompat, also accepts legacy-only Ed25519
++// requests through the legacy compatibility path.
++func VerifyRequest(h http.Header, body []byte, edPub ed25519.PublicKey, pqcPub *mldsa.PublicKey, mode VerifyMode, now time.Time) (*VerifyResult, error) {
++	if mode != ModeTransition && mode != ModeStrict {
++		return nil, ErrUnknownMode
++	}
++	if len(edPub) != ed25519.PublicKeySize {
++		return nil, errors.New("ondccrypto: invalid Ed25519 public key")
++	}
++	auth, err := ParseAuthorization(h.Get(HeaderAuthorization))
++	if err != nil {
++		return nil, err
++	}
++	if auth.Algorithm != LegacyAlgorithm {
++		return nil, ErrAuthorizationMalformed
++	}
++	if !RequestWindowValid(auth.Created, auth.Expires, now) {
++		return nil, ErrRequestExpired
++	}
++	digestHeader := DigestHeader(body)
++	if subtle.ConstantTimeCompare([]byte(h.Get(HeaderDigest)), []byte(digestHeader)) != 1 {
++		return nil, ErrDigestMismatch
++	}
++	if err := VerifyLegacyAuthorization(edPub, auth.Created, auth.Expires, digestHeader, auth.Signature); err != nil {
++		return nil, err
++	}
++
++	result := &VerifyResult{Mode: mode, KeyID: auth.KeyID}
++
++	hasAlg := h.Get(HeaderPQCAlgorithm) != ""
++	hasSig := h.Get(HeaderPQCSignature) != ""
++	if !hasAlg && !hasSig {
++		if mode == ModeStrict {
++			return nil, ErrPQCRequired
++		}
++		if err := verifyLegacyOnly(h, body, edPub, now); err != nil {
++			return nil, err
++		}
++		result.LegacyCompatUsed = true
++		return result, nil
++	}
++	sig, err := VerifyPQC(h, pqcPub, auth.Created, auth.Expires, digestHeader)
++	if err != nil {
++		return nil, err
++	}
++	result.PQCVerified = true
++	result.PQCAlgorithm = PQCAlgorithmMLDSA65
++	result.PQCSignatureBytes = len(sig)
++	return result, nil
++}

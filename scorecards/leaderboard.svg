@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="India Stack Quantum Readiness Leaderboard: 29 repos, 17 READY, 12 BLOCKED, average score 84.7">
+  <title>India Stack Quantum Readiness Leaderboard</title>
+  <desc>Quan Way - Post-Quantum Release Readiness. READY/BLOCKED is binary; score is a sort key.</desc>
+  <rect width="1200" height="630" fill="#000000"/>
+  <circle cx="1120" cy="80" r="180" fill="#e5e5e5" fill-opacity="0.05"/>
+  <circle cx="80" cy="600" r="160" fill="#a3a3a3" fill-opacity="0.04"/>
+  <rect x="0" y="0" width="1200" height="6" fill="#e5e5e5"/>
+  <rect x="32" y="32" width="1136" height="566" rx="24" fill="none" stroke="#262626" stroke-width="2"/>
+  <text x="64" y="72" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700">Quan Way - Post-Quantum Release Readiness</text>
+  <text x="64" y="122" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="38" font-weight="800">India Stack Quantum Readiness Leaderboard</text>
+  <text x="64" y="162" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20">29 repos</text>
+  <text x="220" y="162" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">17 READY</text>
+  <text x="400" y="162" fill="#9a9a9a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">12 BLOCKED</text>
+  <text x="600" y="162" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">avg score 84.7</text>
+  <text x="64" y="204" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">#</text>
+  <text x="104" y="204" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">REPOSITORY</text>
+  <text x="640" y="204" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">DECISION</text>
+  <text x="880" y="204" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end" letter-spacing="1.5">SCORE</text>
+  <text x="1000" y="204" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end" letter-spacing="1.5">BLOCKERS</text>
+  <text x="1120" y="204" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end" letter-spacing="1.5">FINDINGS</text>
+  <line x1="64" y1="216" x2="1136" y2="216" stroke="#262626" stroke-width="1.5"/>
+  <text x="64" y="246" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">1</text>
+  <text x="104" y="246" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">ONDC Pramaan</text>
+  <rect x="640" y="230" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="246" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="246" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="246" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="246" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <line x1="64" y1="258" x2="1136" y2="258" stroke="#262626" stroke-width="1"/>
+  <text x="64" y="280" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">2</text>
+  <text x="104" y="280" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">ONDC Shopify Adaptor</text>
+  <rect x="640" y="264" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="280" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="280" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="280" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="280" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <line x1="64" y1="292" x2="1136" y2="292" stroke="#262626" stroke-width="1"/>
+  <text x="64" y="314" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">3</text>
+  <text x="104" y="314" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">ONDC WooCommerce Adaptor</text>
+  <rect x="640" y="298" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="314" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="314" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="314" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="314" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <line x1="64" y1="326" x2="1136" y2="326" stroke="#262626" stroke-width="1"/>
+  <text x="64" y="348" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">4</text>
+  <text x="104" y="348" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">Beckn Sandbox</text>
+  <rect x="640" y="332" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="348" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="348" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="348" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="348" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <line x1="64" y1="360" x2="1136" y2="360" stroke="#262626" stroke-width="1"/>
+  <text x="64" y="382" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">5</text>
+  <text x="104" y="382" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">Beckn Generic Client Layer</text>
+  <rect x="640" y="366" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="382" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="382" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="382" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="382" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <line x1="64" y1="394" x2="1136" y2="394" stroke="#262626" stroke-width="1"/>
+  <text x="64" y="416" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">6</text>
+  <text x="104" y="416" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">Cashfree Payments Node.js SDK</text>
+  <rect x="640" y="400" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="416" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="416" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="416" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="416" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <line x1="64" y1="428" x2="1136" y2="428" stroke="#262626" stroke-width="1"/>
+  <text x="64" y="450" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">7</text>
+  <text x="104" y="450" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">iSPIRT OCEN AuthStarter</text>
+  <rect x="640" y="434" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="450" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="450" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="450" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="450" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <line x1="64" y1="462" x2="1136" y2="462" stroke="#262626" stroke-width="1"/>
+  <text x="64" y="484" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">8</text>
+  <text x="104" y="484" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">jiwer</text>
+  <rect x="640" y="468" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="484" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="484" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="484" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="484" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <line x1="64" y1="496" x2="1136" y2="496" stroke="#262626" stroke-width="1"/>
+  <text x="64" y="518" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">9</text>
+  <text x="104" y="518" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">lhotse</text>
+  <rect x="640" y="502" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="518" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="518" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="518" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="518" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <line x1="64" y1="530" x2="1136" y2="530" stroke="#262626" stroke-width="1"/>
+  <text x="64" y="552" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="16">10</text>
+  <text x="104" y="552" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">Paytm Python Checksum</text>
+  <rect x="640" y="536" width="112" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="552" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">READY</text>
+  <text x="880" y="552" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">100</text>
+  <text x="1000" y="552" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" text-anchor="end">0</text>
+  <text x="1120" y="552" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="end">0</text>
+  <text x="64" y="588" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="15">READY/BLOCKED is binary; score is a sort key.</text>
+</svg>

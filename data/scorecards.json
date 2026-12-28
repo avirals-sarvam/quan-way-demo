@@ -1,0 +1,303 @@
+{
+  "count": 30,
+  "leaderboard": {
+    "download_url": "scorecards/leaderboard.svg?download=1",
+    "id": "leaderboard",
+    "share_text": "India Stack Quantum Readiness Leaderboard: 29 repos, 17 READY, 12 BLOCKED, average score 84.7. Scanned with Quan Way.",
+    "svg_url": "scorecards/leaderboard.svg",
+    "title": "India Stack Quantum Readiness Leaderboard"
+  },
+  "schema_version": "quanway.scorecards.v1",
+  "scorecards": [
+    {
+      "decision": "READY",
+      "download_url": "scorecards/ONDC-Official-pramaan.svg?download=1",
+      "id": "ONDC-Official-pramaan",
+      "repo_id": "ONDC-Official/pramaan",
+      "score": 100,
+      "share_text": "ONDC Pramaan is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/ONDC-Official-pramaan.svg",
+      "title": "ONDC Pramaan"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/ONDC-Official-shopify-adaptor.svg?download=1",
+      "id": "ONDC-Official-shopify-adaptor",
+      "repo_id": "ONDC-Official/shopify-adaptor",
+      "score": 100,
+      "share_text": "ONDC Shopify Adaptor is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/ONDC-Official-shopify-adaptor.svg",
+      "title": "ONDC Shopify Adaptor"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/ONDC-Official-woocommerce-adaptor.svg?download=1",
+      "id": "ONDC-Official-woocommerce-adaptor",
+      "repo_id": "ONDC-Official/woocommerce-adaptor",
+      "score": 100,
+      "share_text": "ONDC WooCommerce Adaptor is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/ONDC-Official-woocommerce-adaptor.svg",
+      "title": "ONDC WooCommerce Adaptor"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/beckn-beckn-sandbox.svg?download=1",
+      "id": "beckn-beckn-sandbox",
+      "repo_id": "beckn/beckn-sandbox",
+      "score": 100,
+      "share_text": "Beckn Sandbox is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/beckn-beckn-sandbox.svg",
+      "title": "Beckn Sandbox"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/beckn-generic-client-layer.svg?download=1",
+      "id": "beckn-generic-client-layer",
+      "repo_id": "beckn/generic-client-layer",
+      "score": 100,
+      "share_text": "Beckn Generic Client Layer is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/beckn-generic-client-layer.svg",
+      "title": "Beckn Generic Client Layer"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/cashfree-cashfree-pg-sdk-nodejs.svg?download=1",
+      "id": "cashfree-cashfree-pg-sdk-nodejs",
+      "repo_id": "cashfree/cashfree-pg-sdk-nodejs",
+      "score": 100,
+      "share_text": "Cashfree Payments Node.js SDK is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/cashfree-cashfree-pg-sdk-nodejs.svg",
+      "title": "Cashfree Payments Node.js SDK"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/iSPIRT-OCEN-AuthStarter.svg?download=1",
+      "id": "iSPIRT-OCEN-AuthStarter",
+      "repo_id": "iSPIRT/OCEN-AuthStarter",
+      "score": 100,
+      "share_text": "iSPIRT OCEN AuthStarter is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/iSPIRT-OCEN-AuthStarter.svg",
+      "title": "iSPIRT OCEN AuthStarter"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/jiwer.svg?download=1",
+      "id": "jiwer",
+      "repo_id": "jiwer",
+      "score": 100,
+      "share_text": "jiwer is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/jiwer.svg",
+      "title": "jiwer"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/lhotse.svg?download=1",
+      "id": "lhotse",
+      "repo_id": "lhotse",
+      "score": 100,
+      "share_text": "lhotse is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/lhotse.svg",
+      "title": "lhotse"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/paytm-Paytm_Python_Checksum.svg?download=1",
+      "id": "paytm-Paytm_Python_Checksum",
+      "repo_id": "paytm/Paytm_Python_Checksum",
+      "score": 100,
+      "share_text": "Paytm Python Checksum is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/paytm-Paytm_Python_Checksum.svg",
+      "title": "Paytm Python Checksum"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/razorpay-razorpay-python.svg?download=1",
+      "id": "razorpay-razorpay-python",
+      "repo_id": "razorpay/razorpay-python",
+      "score": 100,
+      "share_text": "Razorpay Python SDK is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/razorpay-razorpay-python.svg",
+      "title": "Razorpay Python SDK"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/upstox-upstox-python.svg?download=1",
+      "id": "upstox-upstox-python",
+      "repo_id": "upstox/upstox-python",
+      "score": 100,
+      "share_text": "Upstox Python SDK is READY for post-quantum release readiness (score 100, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/upstox-upstox-python.svg",
+      "title": "Upstox Python SDK"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/paytm-Paytm_Node_Checksum.svg?download=1",
+      "id": "paytm-Paytm_Node_Checksum",
+      "repo_id": "paytm/Paytm_Node_Checksum",
+      "score": 95,
+      "share_text": "Paytm Node Checksum is READY for post-quantum release readiness (score 95, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/paytm-Paytm_Node_Checksum.svg",
+      "title": "Paytm Node Checksum"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/zerodha-jpdfsigner.svg?download=1",
+      "id": "zerodha-jpdfsigner",
+      "repo_id": "zerodha/jpdfsigner",
+      "score": 87,
+      "share_text": "Zerodha jPDFSigner is READY for post-quantum release readiness (score 87, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/zerodha-jpdfsigner.svg",
+      "title": "Zerodha jPDFSigner"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/razorpay-razorpay-go.svg?download=1",
+      "id": "razorpay-razorpay-go",
+      "repo_id": "razorpay/razorpay-go",
+      "score": 82,
+      "share_text": "Razorpay Go SDK is READY for post-quantum release readiness (score 82, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/razorpay-razorpay-go.svg",
+      "title": "Razorpay Go SDK"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/razorpay-razorpay-node.svg?download=1",
+      "id": "razorpay-razorpay-node",
+      "repo_id": "razorpay/razorpay-node",
+      "score": 80,
+      "share_text": "Razorpay Node.js SDK is READY for post-quantum release readiness (score 80, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/razorpay-razorpay-node.svg",
+      "title": "Razorpay Node.js SDK"
+    },
+    {
+      "decision": "READY",
+      "download_url": "scorecards/pydantic-ai.svg?download=1",
+      "id": "pydantic-ai",
+      "repo_id": "pydantic-ai",
+      "score": 70,
+      "share_text": "pydantic-ai is READY for post-quantum release readiness (score 70, 0 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/pydantic-ai.svg",
+      "title": "pydantic-ai"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/zerodha-simplesessions.svg?download=1",
+      "id": "zerodha-simplesessions",
+      "repo_id": "zerodha/simplesessions",
+      "score": 96,
+      "share_text": "Zerodha simplesessions is BLOCKED for post-quantum release readiness (score 96, 1 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/zerodha-simplesessions.svg",
+      "title": "Zerodha simplesessions"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/razorpay-blade.svg?download=1",
+      "id": "razorpay-blade",
+      "repo_id": "razorpay/blade",
+      "score": 91,
+      "share_text": "Razorpay Blade is BLOCKED for post-quantum release readiness (score 91, 2 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/razorpay-blade.svg",
+      "title": "Razorpay Blade"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/ONDC-Official-biap-client-node-js.svg?download=1",
+      "id": "ONDC-Official-biap-client-node-js",
+      "repo_id": "ONDC-Official/biap-client-node-js",
+      "score": 81,
+      "share_text": "ONDC BIAP Client (Node.js) is BLOCKED for post-quantum release readiness (score 81, 4 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/ONDC-Official-biap-client-node-js.svg",
+      "title": "ONDC BIAP Client (Node.js)"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/ONDC-Official-py-protocol-layer.svg?download=1",
+      "id": "ONDC-Official-py-protocol-layer",
+      "repo_id": "ONDC-Official/py-protocol-layer",
+      "score": 75,
+      "share_text": "ONDC Python Protocol Layer is BLOCKED for post-quantum release readiness (score 75, 4 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/ONDC-Official-py-protocol-layer.svg",
+      "title": "ONDC Python Protocol Layer"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/Sahamati-rahasya.svg?download=1",
+      "id": "Sahamati-rahasya",
+      "repo_id": "Sahamati/rahasya",
+      "score": 70,
+      "share_text": "Sahamati Rahasya (AA Cryptography) is BLOCKED for post-quantum release readiness (score 70, 23 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/Sahamati-rahasya.svg",
+      "title": "Sahamati Rahasya (AA Cryptography)"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/beckn-one-beckn-onix.svg?download=1",
+      "id": "beckn-one-beckn-onix",
+      "repo_id": "beckn-one/beckn-onix",
+      "score": 70,
+      "share_text": "Beckn ONIX is BLOCKED for post-quantum release readiness (score 70, 87 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/beckn-one-beckn-onix.svg",
+      "title": "Beckn ONIX"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/npci-atom-network-platform.svg?download=1",
+      "id": "npci-atom-network-platform",
+      "repo_id": "npci/atom-network-platform",
+      "score": 70,
+      "share_text": "NPCI AtOM Network Platform is BLOCKED for post-quantum release readiness (score 70, 9 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/npci-atom-network-platform.svg",
+      "title": "NPCI AtOM Network Platform"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/npci-drunix.svg?download=1",
+      "id": "npci-drunix",
+      "repo_id": "npci/drunix",
+      "score": 70,
+      "share_text": "NPCI Drunix is BLOCKED for post-quantum release readiness (score 70, 106 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/npci-drunix.svg",
+      "title": "NPCI Drunix"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/ONDC-Official-reference-implementations.svg?download=1",
+      "id": "ONDC-Official-reference-implementations",
+      "repo_id": "ONDC-Official/reference-implementations",
+      "score": 60,
+      "share_text": "ONDC Reference Implementations is BLOCKED for post-quantum release readiness (score 60, 85 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/ONDC-Official-reference-implementations.svg",
+      "title": "ONDC Reference Implementations"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/Sahamati-fiu-data-governance.svg?download=1",
+      "id": "Sahamati-fiu-data-governance",
+      "repo_id": "Sahamati/fiu-data-governance",
+      "score": 56,
+      "share_text": "Sahamati FIU Data Governance is BLOCKED for post-quantum release readiness (score 56, 150 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/Sahamati-fiu-data-governance.svg",
+      "title": "Sahamati FIU Data Governance"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/ONDC-Official-ondc-crypto-sdk-go.svg?download=1",
+      "id": "ONDC-Official-ondc-crypto-sdk-go",
+      "repo_id": "ONDC-Official/ondc-crypto-sdk-go",
+      "score": 52,
+      "share_text": "ONDC Crypto SDK (Go) is BLOCKED for post-quantum release readiness (score 52, 16 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/ONDC-Official-ondc-crypto-sdk-go.svg",
+      "title": "ONDC Crypto SDK (Go)"
+    },
+    {
+      "decision": "BLOCKED",
+      "download_url": "scorecards/golang-jwt-jwt.svg?download=1",
+      "id": "golang-jwt-jwt",
+      "repo_id": "golang-jwt/jwt",
+      "score": 52,
+      "share_text": "golang-jwt/jwt is BLOCKED for post-quantum release readiness (score 52, 37 blockers). Scanned with Quan Way.",
+      "svg_url": "scorecards/golang-jwt-jwt.svg",
+      "title": "golang-jwt/jwt"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "algorithms": [
+    {
+      "ciphertext_bytes": 32,
+      "estimated_break_year": 2035,
+      "family": "ECDH",
+      "id": "x25519",
+      "kind": "key_exchange",
+      "migration": "ML-KEM-768 (hybrid X25519MLKEM768)",
+      "migration_id": "ml-kem-768",
+      "name": "X25519 (ECDH)",
+      "note": "32-byte public key and 32-byte ephemeral share; Shor's algorithm breaks the elliptic-curve discrete log.",
+      "public_key_bytes": 32,
+      "quantum_safe": false,
+      "signature_bytes": null
+    },
+    {
+      "ciphertext_bytes": 256,
+      "estimated_break_year": 2035,
+      "family": "RSA",
+      "id": "rsa-2048",
+      "kind": "key_exchange_and_signature",
+      "migration": "ML-KEM-768 + ML-DSA-65",
+      "migration_id": "ml-kem-768",
+      "name": "RSA-2048",
+      "note": "294-byte DER SubjectPublicKeyInfo, 256-byte ciphertext and signature; Shor's algorithm factors the modulus.",
+      "public_key_bytes": 294,
+      "quantum_safe": false,
+      "signature_bytes": 256
+    },
+    {
+      "ciphertext_bytes": null,
+      "estimated_break_year": 2035,
+      "family": "ECDSA",
+      "id": "ecdsa-p256",
+      "kind": "signature",
+      "migration": "ML-DSA-65",
+      "migration_id": "ml-dsa-65",
+      "name": "ECDSA P-256",
+      "note": "91-byte DER SubjectPublicKeyInfo and 71-byte median ASN.1 DER signature; Shor's algorithm breaks the curve.",
+      "public_key_bytes": 91,
+      "quantum_safe": false,
+      "signature_bytes": 71
+    },
+    {
+      "ciphertext_bytes": null,
+      "estimated_break_year": 2035,
+      "family": "EdDSA",
+      "id": "ed25519",
+      "kind": "signature",
+      "migration": "ML-DSA-65",
+      "migration_id": "ml-dsa-65",
+      "name": "Ed25519",
+      "note": "32-byte public key and 64-byte signature; compact and fast, but Shor's algorithm breaks the curve.",
+      "public_key_bytes": 32,
+      "quantum_safe": false,
+      "signature_bytes": 64
+    },
+    {
+      "ciphertext_bytes": 1088,
+      "estimated_break_year": null,
+      "family": "ML-KEM",
+      "id": "ml-kem-768",
+      "kind": "key_exchange",
+      "migration": null,
+      "migration_id": null,
+      "name": "ML-KEM-768",
+      "note": "FIPS 203 module-lattice KEM; 1184-byte encapsulation key and 1088-byte ciphertext. Not broken by Shor's algorithm.",
+      "public_key_bytes": 1184,
+      "quantum_safe": true,
+      "signature_bytes": null
+    },
+    {
+      "ciphertext_bytes": null,
+      "estimated_break_year": null,
+      "family": "ML-DSA",
+      "id": "ml-dsa-65",
+      "kind": "signature",
+      "migration": null,
+      "migration_id": null,
+      "name": "ML-DSA-65",
+      "note": "FIPS 204 module-lattice signature; 1952-byte public key and 3309-byte signature. Not broken by Shor's algorithm.",
+      "public_key_bytes": 1952,
+      "quantum_safe": true,
+      "signature_bytes": 3309
+    }
+  ],
+  "attack_steps": [
+    {
+      "detail": "Record encrypted traffic and public-key handshakes in transit or from storage.",
+      "id": "capture",
+      "title": "Capture"
+    },
+    {
+      "detail": "Archive the ciphertext and public keys; storage is cheap and the data keeps its value.",
+      "id": "store",
+      "title": "Store"
+    },
+    {
+      "detail": "Wait for a cryptographically relevant quantum computer; NIST IR 8547 plans deprecation by 2030 and disallowance after 2035.",
+      "id": "wait",
+      "title": "Wait"
+    },
+    {
+      "detail": "Run Shor's algorithm to recover RSA or ECC private keys from the archived handshakes.",
+      "id": "break",
+      "title": "Break"
+    },
+    {
+      "detail": "Decrypt the archived sessions and forge signatures that still rely on the broken classical algorithms.",
+      "id": "read",
+      "title": "Read"
+    }
+  ],
+  "disclaimer": "Break-time and deprecation years are illustrative public guidance (NIST IR 8547 deprecates RSA/ECC by 2030 and disallows them after 2035), not a prediction or measurement.",
+  "migration_effect": {
+    "detail": "Hybrid key exchange (X25519MLKEM768) keeps classical security while adding ML-KEM-768; signatures move to ML-DSA-65. Sizes grow (ML-KEM-768 ciphertext 1088 B vs X25519 32 B; ML-DSA-65 signature 3309 B vs Ed25519 64 B), but archived traffic is no longer decryptable by Shor's algorithm.",
+    "title": "Migrate to ML-KEM-768 / ML-DSA-65"
+  },
+  "phases": [
+    {
+      "detail": "An adversary records encrypted traffic today: TLS sessions, VPN handshakes, signed updates, and stored ciphertext.",
+      "id": "harvest",
+      "title": "1. Harvest"
+    },
+    {
+      "detail": "The captured ciphertext is archived cheaply. It cannot be read yet, but it is kept until a cryptographically relevant quantum computer exists.",
+      "id": "store",
+      "title": "2. Store"
+    },
+    {
+      "detail": "Shor's algorithm on a sufficiently large quantum computer recovers the classical key exchange or signature key, exposing every archived session.",
+      "id": "decrypt",
+      "title": "3. Decrypt later"
+    }
+  ],
+  "schema_version": "quanway.hndl.v1",
+  "sources": [
+    "NIST IR 8547 (Transition to Post-Quantum Cryptography Standards)",
+    "FIPS 203 (ML-KEM)",
+    "FIPS 204 (ML-DSA)"
+  ],
+  "subtitle": "An adversary records today's traffic and waits for a cryptographically relevant quantum computer.",
+  "timeline": {
+    "decrypt_year": 2036,
+    "deprecation_year": 2030,
+    "disallow_year": 2035,
+    "harvest_year": 2026,
+    "store_years": 10
+  },
+  "title": "Harvest Now, Decrypt Later"
+}

@@ -1,0 +1,192 @@
+name: Quan Way Post-Quantum Readiness
+description: >-
+  Offline post-quantum release-readiness scan for a repository. Writes a
+  deterministic JSON report and SARIF, summarizes the result in the job
+  summary, and optionally uploads SARIF to GitHub code scanning.
+
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  repo-path:
+    description: Path to the repository to scan, relative to the workspace.
+    required: false
+    default: "."
+  fail-on:
+    description: Severity threshold that fails the job (critical, high, medium, low, none).
+    required: false
+    default: "high"
+  tools:
+    description: Comma-separated external tool adapters (osv,govulncheck) or none.
+    required: false
+    default: "none"
+  upload-sarif:
+    description: Upload report.sarif to GitHub code scanning when it exists.
+    required: false
+    default: "true"
+  python-version:
+    description: Python version used to run Quan Way.
+    required: false
+    default: "3.12"
+  out-dir:
+    description: Directory where report.json and report.sarif are written.
+    required: false
+    default: "quanway-out"
+
+outputs:
+  decision:
+    description: Release decision from the scan (READY or BLOCKED).
+    value: ${{ steps.report.outputs.decision }}
+  score:
+    description: Readiness score (a sort key, not a release gate).
+    value: ${{ steps.report.outputs.score }}
+  report-path:
+    description: Path to the generated report.json.
+    value: ${{ steps.report.outputs.report-path }}
+  sarif-path:
+    description: Path to the generated report.sarif.
+    value: ${{ steps.report.outputs.sarif-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Scan repository
+      id: scan
+      shell: bash
+      run: |
+        set +e
+        PYTHONPATH="$GITHUB_ACTION_PATH" python -m quanway scan "${{ inputs.repo-path }}" --live-public --tools "${{ inputs.tools }}" --format both --out "${{ inputs.out-dir }}" --fail-on "${{ inputs.fail-on }}"
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Summarize report
+      id: report
+      if: always()
+      shell: bash
+      env:
+        QUANWAY_OUT_DIR: ${{ inputs.out-dir }}
+        QUANWAY_FAIL_ON: ${{ inputs.fail-on }}
+        QUANWAY_SCAN_EXIT: ${{ steps.scan.outputs.exit-code }}
+      run: |
+        python - <<'PY'
+        import json
+        import os
+        from pathlib import Path
+
+        out_dir = Path(os.environ.get("QUANWAY_OUT_DIR") or "quanway-out")
+        report_path = out_dir / "report.json"
+        sarif_path = out_dir / "report.sarif"
+        fail_on = (os.environ.get("QUANWAY_FAIL_ON") or "high").strip().lower()
+        raw_exit = (os.environ.get("QUANWAY_SCAN_EXIT") or "").strip()
+        try:
+            scan_exit = int(raw_exit) if raw_exit else 1
+        except ValueError:
+            scan_exit = 1
+
+        decision = "UNKNOWN"
+        score = ""
+        blockers = []
+        findings = []
+        repo_id = ""
+        if report_path.is_file():
+            try:
+                report = json.loads(report_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                report = {}
+            if isinstance(report, dict):
+                decision = str(report.get("release_decision") or "UNKNOWN")
+                raw_score = report.get("score")
+                score = "" if raw_score is None else str(raw_score)
+                blockers = report.get("blockers") or []
+                findings = report.get("findings") or []
+                repo = report.get("repository")
+                if isinstance(repo, dict):
+                    repo_id = str(repo.get("id") or "")
+
+        sarif_exists = sarif_path.is_file()
+        outputs = {
+            "decision": decision,
+            "score": score,
+            "report-path": str(report_path),
+            "sarif-path": str(sarif_path),
+            "sarif-exists": "true" if sarif_exists else "false",
+        }
+        github_output = os.environ.get("GITHUB_OUTPUT")
+        if github_output:
+            with open(github_output, "a", encoding="utf-8") as fh:
+                for key, value in outputs.items():
+                    fh.write(f"{key}={value}\n")
+
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary_path:
+            lines = [
+                "## Quan Way Post-Quantum Readiness",
+                "",
+                "| Field | Value |",
+                "| --- | --- |",
+                f"| Repository | `{repo_id or 'unknown'}` |",
+                f"| Decision | **{decision}** |",
+                f"| Score | **{score or 'n/a'}** |",
+                f"| Blockers | {len(blockers)} |",
+                f"| Findings | {len(findings)} |",
+                f"| Fail-on | `{fail_on}` |",
+                f"| Report | `{report_path}` |",
+                f"| SARIF | `{sarif_path}` |",
+                "",
+            ]
+            if blockers:
+                lines.append("### Top blockers")
+                lines.append("")
+                for blocker in blockers[:5]:
+                    if not isinstance(blocker, dict):
+                        continue
+                    label = str(
+                        blocker.get("id")
+                        or blocker.get("rule_id")
+                        or "blocker"
+                    )
+                    detail = " ".join(
+                        str(
+                            blocker.get("summary")
+                            or blocker.get("message")
+                            or ""
+                        ).split()
+                    )[:160]
+                    lines.append(
+                        f"- `{label}`: {detail}" if detail else f"- `{label}`"
+                    )
+                lines.append("")
+            with open(summary_path, "a", encoding="utf-8") as fh:
+                fh.write("\n".join(lines))
+
+        if scan_exit == 2:
+            print("quanway: scan exited 2 (findings at or above the fail-on threshold)")
+            raise SystemExit(2)
+        if scan_exit != 0:
+            print(f"quanway: scan failed with exit code {scan_exit}")
+            raise SystemExit(scan_exit if scan_exit > 0 else 1)
+        if decision == "BLOCKED" and fail_on != "none":
+            print(f"quanway: release decision is BLOCKED and fail-on is {fail_on}")
+            raise SystemExit(2)
+        PY
+
+    - name: Upload SARIF
+      if: ${{ inputs.upload-sarif == 'true' && steps.report.outputs.sarif-exists == 'true' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.out-dir }}/report.sarif
+
+    - name: Upload report artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: quanway-report
+        path: ${{ inputs.out-dir }}
+        if-no-files-found: warn
