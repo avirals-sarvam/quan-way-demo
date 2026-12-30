@@ -1,6 +1,8 @@
 "use strict";
 
 (function () {
+  var VIEW_NAMES = ["scan", "leaderboard", "labs", "copilot", "evidence"];
+
   var state = {
     status: null,
     statusPromise: null,
@@ -160,6 +162,40 @@
     if (payload.needs_confirmation) state.pendingText = payload.input_text || "";
   }
 
+  function applyUiDirective(payload) {
+    var ui = payload && payload.ui;
+    if (!ui || typeof ui !== "object" || typeof ui.type !== "string") return;
+    if (ui.type === "switch_tab") {
+      if (typeof window.QuanWayActivateView === "function" && VIEW_NAMES.indexOf(ui.view) !== -1) {
+        window.QuanWayActivateView(ui.view, { scroll: true });
+        if (window.history && typeof window.history.replaceState === "function") {
+          window.history.replaceState(null, "", "#" + ui.view);
+        }
+      }
+      return;
+    }
+    if (ui.type === "open_repo") {
+      if (typeof window.QuanWayOpenRepo === "function") window.QuanWayOpenRepo(ui.repo_id);
+      return;
+    }
+    if (ui.type === "run_scan") {
+      if (typeof window.QuanWayRunAudit === "function") window.QuanWayRunAudit(ui.repo_id);
+      return;
+    }
+    if (ui.type === "live_scan") {
+      if (typeof window.QuanWayLiveScan === "function") window.QuanWayLiveScan(ui.url);
+      return;
+    }
+    if (ui.type === "open_section") {
+      if (typeof window.QuanWayOpenSection === "function") window.QuanWayOpenSection(ui.element_id);
+      return;
+    }
+    if (ui.type === "sabotage") {
+      if (typeof window.QuanWaySabotage === "function") window.QuanWaySabotage(ui.mutation);
+      return;
+    }
+  }
+
   function runCommand(text, confirmed) {
     if (state.busy) return Promise.resolve(null);
     state.busy = true;
@@ -173,6 +209,7 @@
       .then(function (payload) {
         state.busy = false;
         renderReply(payload);
+        applyUiDirective(payload);
         setStatus(payload.needs_confirmation ? "Confirmation needed." : "Ready.", "");
         refreshLedger();
         if (payload.speech && !payload.needs_confirmation) speak(payload.speech);
@@ -375,6 +412,7 @@
           return;
         }
         renderReply(payload);
+        applyUiDirective(payload);
         setStatus("Ready.", "");
         refreshLedger();
         if (payload.speech && !payload.needs_confirmation) speak(payload.speech);

@@ -2005,6 +2005,7 @@
   let sabotageInfo = null;
   let sabotageBusy = false;
   let sabotageToggles = new Map();
+  let sabotageLoadPromise = null;
 
   function isQuintAvailable() {
     return !!(sabotageInfo && sabotageInfo.available !== false && sabotageInfo.quint && sabotageInfo.quint.available === true);
@@ -2350,13 +2351,14 @@
   }
 
   function loadSabotageInfo() {
+    if (sabotageLoadPromise) return sabotageLoadPromise;
     const status = document.getElementById("sabotage-status");
     const toggles = document.getElementById("sabotage-toggles");
     const result = document.getElementById("sabotage-result");
     const restore = document.getElementById("sabotage-restore");
     const quintBadge = document.getElementById("sabotage-quint-badge");
     setStatus(status, "Loading Quint policy mutations...", "busy");
-    return fetchJson("/api/demo/sabotage")
+    sabotageLoadPromise = fetchJson("/api/demo/sabotage")
       .then(function (payload) {
         sabotageInfo = payload;
         renderSabotageInfo(payload);
@@ -2372,7 +2374,11 @@
         if (quintBadge) quintBadge.textContent = "Quint unavailable";
         if (restore) restore.disabled = true;
         setStatus(status, "Policy lab failed to load: " + err.message, "error");
+      })
+      .finally(function () {
+        sabotageLoadPromise = null;
       });
+    return sabotageLoadPromise;
   }
 
   // ------------------------------------------------------------------
@@ -2503,6 +2509,99 @@
   window.QuanWayActivateView = function (view, options) {
     if (VIEW_NAMES.indexOf(view) === -1) return;
     activateView(view, options);
+  };
+
+  const SECTION_VIEW_MAP = {
+    "live-scan": "scan",
+    "repositories": "scan",
+    "repo-detail": "scan",
+    "main": "scan",
+    "leaderboard": "leaderboard",
+    "hndl": "leaderboard",
+    "pq-lab": "labs",
+    "policy-lab": "labs",
+    "copilot": "copilot",
+    "watcher": "copilot",
+    "intelligence": "copilot",
+    "cost-compare": "copilot",
+    "cbom": "copilot",
+    "redteam": "copilot",
+    "agent-trace": "evidence",
+    "patches": "evidence",
+    "github-action": "evidence",
+    "evidence": "evidence",
+    "limits": "evidence",
+  };
+
+  function replaceHash(hash) {
+    if (window.history && typeof window.history.replaceState === "function") {
+      window.history.replaceState(null, "", hash);
+    }
+  }
+
+  window.QuanWayOpenRepo = function (repoId) {
+    if (typeof repoId !== "string" || !repoId.trim()) return Promise.resolve(null);
+    const id = repoId.trim();
+    activateView("scan", { scroll: true, target: "repositories" });
+    return selectRepo(id);
+  };
+
+  window.QuanWayRunAudit = function (repoId) {
+    if (typeof repoId !== "string" || !repoId.trim()) return null;
+    const id = repoId.trim();
+    activateView("scan", { scroll: true, target: "repositories" });
+    runAudit(id);
+    return null;
+  };
+
+  window.QuanWayLiveScan = function (url) {
+    if (typeof url !== "string" || !url.trim()) return;
+    const target = url.trim();
+    activateView("scan", { scroll: true, target: "live-scan" });
+    const input = document.getElementById("live-scan-url");
+    if (input) input.value = target;
+    startLiveScan(target);
+  };
+
+  window.QuanWayOpenSection = function (elementId) {
+    if (typeof elementId !== "string" || !elementId.trim()) return;
+    const id = elementId.trim();
+    const node = document.getElementById(id);
+    let view = node ? node.getAttribute("data-view") : null;
+    if (!view) view = SECTION_VIEW_MAP[id] || null;
+    if (!view || VIEW_NAMES.indexOf(view) === -1) return;
+    let targetId = id;
+    if (node && node.hidden) {
+      const section = node.closest ? node.closest("[data-view]") : null;
+      if (section && section.id) targetId = section.id;
+    }
+    activateView(view, { scroll: true, target: targetId });
+    replaceHash("#" + id);
+  };
+
+  window.QuanWaySabotage = function (mutation) {
+    const name = typeof mutation === "string" ? mutation.trim() : "";
+    if (!name) return Promise.resolve(false);
+    activateView("labs", { scroll: true, target: "policy-lab" });
+    replaceHash("#policy-lab");
+    const apply = function () {
+      if (!isQuintAvailable()) return false;
+      if (name === "none" || name === "restore") {
+        if (sabotageBusy) return false;
+        restoreSabotage();
+        return true;
+      }
+      const entry = sabotageToggles.get(name);
+      if (!entry || sabotageBusy) return false;
+      entry.input.checked = true;
+      entry.cardEl.classList.add("is-on");
+      runSabotageMutation(name);
+      return true;
+    };
+    if (!sabotageInfo || sabotageToggles.size === 0) {
+      return loadSabotageInfo().then(apply);
+    }
+    return Promise.resolve(apply());
   };
 
   function initControls() {
