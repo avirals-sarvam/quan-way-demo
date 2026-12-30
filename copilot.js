@@ -3,14 +3,20 @@
 (function () {
   var state = {
     status: null,
+    statusPromise: null,
     lastReply: "",
     pendingText: "",
     recording: false,
+    starting: false,
+    busy: false,
     mediaRecorder: null,
     mediaStream: null,
     chunks: [],
     recognition: null,
-    startedAt: 0
+    startedAt: 0,
+    speakSeq: 0,
+    audio: null,
+    utterance: null
   };
 
   function el(tag, className, text) {
@@ -84,6 +90,30 @@
     }
   }
 
+  function ensureStatus() {
+    if (state.status) return Promise.resolve(state.status);
+    if (!state.statusPromise) {
+      state.statusPromise = fetchJson("/api/copilot/status")
+        .then(function (payload) {
+          state.status = payload;
+          renderStatus();
+          setStatus(
+            payload.key_configured && !payload.local_only
+              ? "Copilot ready with Sarvam Saaras v4 and Bulbul v4 Flash."
+              : "Copilot ready in browser speech fallback mode (no Sarvam key or local-only).",
+            ""
+          );
+          return payload;
+        })
+        .catch(function (err) {
+          state.statusPromise = null;
+          setStatus("Copilot status error: " + err.message, "error");
+          return null;
+        });
+    }
+    return state.statusPromise;
+  }
+
   function renderLedger(summary) {
     var node = document.getElementById("copilot-ledger");
     if (!node) return;
@@ -131,6 +161,8 @@
   }
 
   function runCommand(text, confirmed) {
+    if (state.busy) return Promise.resolve(null);
+    state.busy = true;
     var body = { text: text, confirmed: confirmed === true };
     setStatus("Thinking...", "");
     return fetchJson("/api/copilot/command", {
@@ -139,6 +171,7 @@
       body: JSON.stringify(body)
     })
       .then(function (payload) {
+        state.busy = false;
         renderReply(payload);
         setStatus(payload.needs_confirmation ? "Confirmation needed." : "Ready.", "");
         refreshLedger();
@@ -146,6 +179,7 @@
         return payload;
       })
       .catch(function (err) {
+        state.busy = false;
         setStatus("Copilot error: " + err.message, "error");
         return null;
       });
@@ -162,13 +196,34 @@
       });
   }
 
+  function stopSpeaking() {
+    if (state.audio) {
+      try {
+        state.audio.pause();
+        state.audio.currentTime = 0;
+      } catch (err) {
+        /* ignore */
+      }
+      state.audio = null;
+    }
+    if (typeof window.speechSynthesis !== "undefined" && typeof window.speechSynthesis.cancel === "function") {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (err) {
+        /* ignore */
+      }
+    }
+    state.utterance = null;
+  }
+
   function browserSpeak(text) {
     if (!text || typeof window.speechSynthesis === "undefined") return false;
     try {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       var utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "en-IN";
       utterance.rate = 1.0;
+      state.utterance = utterance;
       window.speechSynthesis.speak(utterance);
       return true;
     } catch (err) {
@@ -178,8 +233,13 @@
 
   function playBase64(mime, base64) {
     try {
+      stopSpeaking();
       var audio = new Audio("data:" + (mime || "audio/wav") + ";base64," + base64);
-      audio.play().catch(function () {});
+      state.audio = audio;
+      var played = audio.play();
+      if (played && typeof played.catch === "function") {
+        played.catch(function () {});
+      }
       return true;
     } catch (err) {
       return false;
@@ -188,23 +248,30 @@
 
   function speak(text) {
     if (!text) return;
-    var cloud = state.status && state.status.key_configured && !state.status.local_only;
-    if (!cloud) {
-      browserSpeak(text);
-      return;
-    }
-    fetchJson("/api/copilot/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text })
-    })
-      .then(function (payload) {
-        if (payload.audio_base64 && playBase64(payload.mime_type, payload.audio_base64)) return;
-        browserSpeak(payload.text || text);
-      })
-      .catch(function () {
+    var seq = ++state.speakSeq;
+    stopSpeaking();
+    ensureStatus().then(function (status) {
+      if (seq !== state.speakSeq) return;
+      var cloud = status && status.key_configured && !status.local_only;
+      if (!cloud) {
         browserSpeak(text);
-      });
+        return;
+      }
+      fetchJson("/api/copilot/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text })
+      })
+        .then(function (payload) {
+          if (seq !== state.speakSeq) return;
+          if (payload.audio_base64 && playBase64(payload.mime_type, payload.audio_base64)) return;
+          browserSpeak(payload.text || text);
+        })
+        .catch(function () {
+          if (seq !== state.speakSeq) return;
+          browserSpeak(text);
+        });
+    });
   }
 
   function getRecognition() {
@@ -218,33 +285,53 @@
   }
 
   function startBrowserRecognition() {
+    if (state.recognition) {
+      try {
+        state.recognition.stop();
+      } catch (err) {
+        /* ignore */
+      }
+      state.recognition = null;
+    }
     var rec = getRecognition();
     if (!rec) {
       setStatus("Browser speech recognition is not available in this browser.", "error");
       return;
     }
     state.recognition = rec;
+    var handled = false;
     setMicState(true, "Listening...");
     setStatus("Listening with browser speech recognition...", "");
     rec.onresult = function (event) {
+      if (handled) return;
       var transcript = "";
       if (event.results && event.results[0] && event.results[0][0]) {
         transcript = event.results[0][0].transcript || "";
       }
       var input = document.getElementById("copilot-input");
       if (input) input.value = transcript;
-      if (transcript) runCommand(transcript, false);
+      if (!transcript) return;
+      handled = true;
+      try {
+        rec.stop();
+      } catch (err) {
+        /* ignore */
+      }
+      runCommand(transcript, false);
     };
     rec.onerror = function (event) {
+      handled = true;
       setStatus("Speech recognition error: " + (event.error || "unknown"), "error");
     };
     rec.onend = function () {
-      state.recognition = null;
+      if (state.recognition === rec) state.recognition = null;
       setMicState(false, "Speak");
     };
     try {
       rec.start();
     } catch (err) {
+      state.recognition = null;
+      setMicState(false, "Speak");
       setStatus("Could not start speech recognition.", "error");
     }
   }
@@ -260,6 +347,8 @@
   }
 
   function sendAudio(blob, durationS) {
+    if (state.busy) return;
+    state.busy = true;
     setMicState(false, "Speak");
     setStatus("Transcribing with Saaras v4...", "");
     var url = "/api/copilot/stt?mode=codemix&duration_s=" + encodeURIComponent(String(durationS || 0));
@@ -274,6 +363,7 @@
         });
       })
       .then(function (result) {
+        state.busy = false;
         var payload = result.payload || {};
         if (!result.ok) {
           setStatus("STT error: " + (payload.error || "HTTP error"), "error");
@@ -290,18 +380,26 @@
         if (payload.speech && !payload.needs_confirmation) speak(payload.speech);
       })
       .catch(function (err) {
+        state.busy = false;
         setStatus("STT error: " + err.message, "error");
       });
   }
 
   function startRecording() {
+    if (state.recording || state.starting) return;
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || typeof window.MediaRecorder !== "function") {
       startBrowserRecognition();
       return;
     }
+    state.starting = true;
     navigator.mediaDevices
       .getUserMedia({ audio: true })
       .then(function (stream) {
+        state.starting = false;
+        if (state.recording) {
+          stream.getTracks().forEach(function (track) { track.stop(); });
+          return;
+        }
         state.mediaStream = stream;
         state.chunks = [];
         var recorder = new MediaRecorder(stream);
@@ -327,6 +425,7 @@
         recorder.start();
       })
       .catch(function () {
+        state.starting = false;
         startBrowserRecognition();
       });
   }
@@ -336,12 +435,26 @@
       stopRecording();
       return;
     }
-    var cloud = state.status && state.status.key_configured && !state.status.local_only;
-    if (cloud) {
-      startRecording();
-    } else {
-      startBrowserRecognition();
+    if (state.recognition) {
+      try {
+        state.recognition.stop();
+      } catch (err) {
+        /* ignore */
+      }
+      state.recognition = null;
+      setMicState(false, "Speak");
+      setStatus("Stopped listening.", "");
+      return;
     }
+    if (state.starting) return;
+    ensureStatus().then(function (status) {
+      var cloud = status && status.key_configured && !status.local_only;
+      if (cloud) {
+        startRecording();
+      } else {
+        startBrowserRecognition();
+      }
+    });
   }
 
   function init() {
@@ -397,20 +510,7 @@
     }
 
     (window.QuanWayWhenVisible || function (v, fn) { fn(); })("copilot", function () {
-      fetchJson("/api/copilot/status")
-        .then(function (payload) {
-          state.status = payload;
-          renderStatus();
-          setStatus(
-            payload.key_configured && !payload.local_only
-              ? "Copilot ready with Sarvam Saaras v4 and Bulbul v4 Flash."
-              : "Copilot ready in browser speech fallback mode (no Sarvam key or local-only).",
-            ""
-          );
-        })
-        .catch(function (err) {
-          setStatus("Copilot status error: " + err.message, "error");
-        });
+      ensureStatus();
       refreshLedger();
     });
   }
