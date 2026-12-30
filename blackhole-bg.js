@@ -5,8 +5,8 @@
    outward into the Keplerian accretion disk.
    Layer 2 (WebGL): a raymarched Schwarzschild (Gargantua) black hole with
    gravitational lensing, a Doppler-beamed fiery accretion disk, a glowing
-   photon ring, and a lensed starfield. Gentle mouse parallax, a Replay
-   collapse button, and reduced-motion support. */
+   photon ring, and a lensed starfield. Fixed camera (no cursor parallax), a
+   Replay collapse button, and reduced-motion support. */
 (function () {
   "use strict";
 
@@ -75,7 +75,6 @@
 
   var W = window.innerWidth;
   var H = window.innerHeight;
-  var pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   var startTime = 0;
   var pulse = 0;
   var reducedMotion = false;
@@ -93,7 +92,7 @@
   var glReady = false;
   var softwareGL = false;
   var prog = null;
-  var uRes, uTime, uEmerge, uMouse, uFlash, uSteps;
+  var uRes, uTime, uEmerge, uFlash, uSteps;
 
   var VS = `
         attribute vec2 a_pos;
@@ -105,7 +104,6 @@
         uniform vec2 u_res;
         uniform float u_time;
         uniform float u_emerge;
-        uniform vec2 u_mouse;
         uniform float u_flash;
         uniform float u_steps;
 
@@ -138,22 +136,63 @@
           return v;
         }
 
+        float hash3(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        float noise3(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float n000 = hash3(i);
+          float n100 = hash3(i + vec3(1.0, 0.0, 0.0));
+          float n010 = hash3(i + vec3(0.0, 1.0, 0.0));
+          float n110 = hash3(i + vec3(1.0, 1.0, 0.0));
+          float n001 = hash3(i + vec3(0.0, 0.0, 1.0));
+          float n101 = hash3(i + vec3(1.0, 0.0, 1.0));
+          float n011 = hash3(i + vec3(0.0, 1.0, 1.0));
+          float n111 = hash3(i + vec3(1.0, 1.0, 1.0));
+          return mix(
+            mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+            mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+            f.z
+          );
+        }
+
+        float fbm3(vec3 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 2; i++) {
+            v += a * noise3(p);
+            p = p * 2.07 + vec3(11.3, 7.1, 5.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
         vec3 starfield(vec3 dir) {
-          vec2 uv = vec2(atan(dir.z, dir.x), asin(clamp(dir.y, -1.0, 1.0)));
-          vec2 grid = uv * 42.0;
-          vec2 id = floor(grid);
-          vec2 gv = fract(grid) - 0.5;
-          float n = hash(id);
+          // Seamless 3D direction grid: no atan/asin wrap or pole distortion.
+          vec3 grid = dir * 32.0;
+          vec3 id = floor(grid);
+          vec3 gv = fract(grid) - 0.5;
+          float n = hash3(id);
           vec3 col = vec3(0.0);
-          if (n > 0.946) {
-            float d = length(gv - (vec2(hash(id + 7.1), hash(id + 13.7)) - 0.5) * 0.6);
+          if (n > 0.985) {
+            vec3 starPos = (vec3(
+              hash3(id + vec3(7.1, 1.3, 2.7)),
+              hash3(id + vec3(13.7, 4.1, 9.3)),
+              hash3(id + vec3(21.3, 5.9, 3.1))
+            ) - 0.5) * 0.6;
+            float d = length(gv - starPos);
             float twinkle = 0.7 + 0.3 * sin(u_time * 1.8 + n * 80.0);
-            float b = smoothstep(0.14, 0.0, d) * twinkle * (n - 0.946) * 18.0;
+            float b = smoothstep(0.14, 0.0, d) * twinkle * (n - 0.985) * 66.0;
             vec3 tint = mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.88, 0.72), fract(n * 31.7));
             col += tint * b;
           }
           float band = exp(-abs(dir.y + dir.x * 0.22) * 5.0);
-          col += vec3(0.038, 0.052, 0.092) * band * fbm(uv * 3.5);
+          col += vec3(0.038, 0.052, 0.092) * band * fbm3(dir * 3.5);
           return col;
         }
 
@@ -176,8 +215,8 @@
           mat2 rMat = mat2(cos(roll), -sin(roll), sin(roll), cos(roll));
           uv = rMat * uv;
 
-          float yaw = u_mouse.x * 0.22;
-          float pitch = 0.155 + u_mouse.y * 0.12;
+          float yaw = 0.0;
+          float pitch = 0.155;
           float camDist = 7.35;
           vec3 ro = vec3(sin(yaw) * camDist, sin(pitch) * camDist, -cos(yaw) * camDist);
           vec3 fwd = normalize(-ro);
@@ -237,9 +276,11 @@
                 float ang = atan(hit.z, hit.x);
                 float spin = u_time * (0.58 + 1.38 / pow(hr, 1.1));
                 float spiral = ang + spin + 2.4 * log(hr + 0.5);
+                // Sample on the unit circle so the atan wrap is continuous.
+                vec2 sp = vec2(cos(spiral), sin(spiral));
 
-                float ring = fbm(vec2(hr * 2.6, spiral * 1.6));
-                float streak = fbm(vec2(hr * 6.5 - u_time * 0.35, spiral * 3.0));
+                float ring = fbm(sp * 1.6 + vec2(hr * 2.6, 0.0));
+                float streak = fbm(sp * 3.0 + vec2(hr * 6.5 - u_time * 0.35, 0.0));
                 float filament = smoothstep(0.18, 0.92, ring * 0.65 + streak * 0.55);
 
                 float radialFade = smoothstep(0.0, 0.09, normR) * pow(1.0 - normR, 1.72);
@@ -295,7 +336,6 @@
         uRes = gl.getUniformLocation(prog, "u_res");
         uTime = gl.getUniformLocation(prog, "u_time");
         uEmerge = gl.getUniformLocation(prog, "u_emerge");
-        uMouse = gl.getUniformLocation(prog, "u_mouse");
         uFlash = gl.getUniformLocation(prog, "u_flash");
         uSteps = gl.getUniformLocation(prog, "u_steps");
         glReady = true;
@@ -419,8 +459,6 @@
   }
 
   function renderAt(t) {
-    pointer.x += (pointer.tx - pointer.x) * 0.04;
-    pointer.y += (pointer.ty - pointer.y) * 0.04;
     pulse *= 0.92;
 
     // Subliminal Easter-egg timeline:
@@ -443,7 +481,6 @@
       gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
       gl.uniform1f(uTime, t);
       gl.uniform1f(uEmerge, bhEmerge);
-      gl.uniform2f(uMouse, pointer.x, pointer.y);
       gl.uniform1f(uFlash, flashPeak);
       gl.uniform1f(
         uSteps,
@@ -673,16 +710,6 @@
     renderAt(2.11);
   }
 
-  function onPointerMove(event) {
-    pointer.tx = (event.clientX / Math.max(1, W) - 0.5) * 2.0;
-    pointer.ty = (event.clientY / Math.max(1, H) - 0.5) * 2.0;
-  }
-
-  function onPointerLeave() {
-    pointer.tx = 0;
-    pointer.ty = 0;
-  }
-
   function onVisibility() {
     if (document.hidden) {
       stop();
@@ -718,8 +745,6 @@
     seedParticles();
     startTime = performance.now();
     window.addEventListener("resize", onResize);
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("visibilitychange", onVisibility);
     var replayBtn = document.getElementById("blackhole-replay");
     if (replayBtn) {
