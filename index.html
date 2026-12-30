@@ -60,7 +60,7 @@
         <button class="btn btn-secondary glass glass-interactive topbar-btn" type="button" data-tour-start aria-label="Start the 60-second guided tour">60s tour</button>
         <button id="glass-toggle" class="btn btn-secondary glass glass-interactive topbar-btn" type="button" aria-pressed="true" aria-label="Toggle liquid glass">Glass: on</button>
         <button id="blackhole-replay" class="btn btn-secondary glass glass-interactive topbar-btn" type="button" aria-label="Replay the black hole collapse">Replay collapse</button>
-        <span class="loopback-pill" title="Quan Way serves only local artifacts on 127.0.0.1">loopback only</span>
+        <span class="loopback-pill" title="Public static demo: recorded previews, no live scans">Public demo</span>
       </div>
     </div>
   </header>
@@ -141,6 +141,35 @@
         </div>
       </div>
       <p id="leaderboard-status" class="status-line" role="status" aria-live="polite"></p>
+      <section id="state-of-readiness" class="state-readiness" aria-labelledby="state-readiness-title" hidden>
+        <div class="state-readiness-head">
+          <div>
+            <h3 id="state-readiness-title">State of India Stack Post-Quantum Readiness</h3>
+            <p id="state-readiness-meta" class="muted state-readiness-meta"></p>
+          </div>
+          <span class="badge badge-info state-readiness-badge">Reproducible from the 52-repo dataset</span>
+        </div>
+        <p id="state-readiness-verdict" class="state-readiness-verdict"></p>
+        <div id="state-readiness-stats" class="stat-grid state-readiness-stats"></div>
+        <div class="state-readiness-columns">
+          <div class="state-readiness-col">
+            <h4>Top blocker rules</h4>
+            <ol id="state-readiness-rules" class="state-readiness-list"></ol>
+          </div>
+          <div class="state-readiness-col">
+            <h4>Most blocked repositories</h4>
+            <ol id="state-readiness-blocked" class="state-readiness-list"></ol>
+          </div>
+        </div>
+        <div class="state-readiness-foot">
+          <div class="state-readiness-chips-wrap">
+            <span class="state-readiness-label">READY today</span>
+            <div id="state-readiness-ready" class="state-readiness-chips"></div>
+          </div>
+          <p id="state-readiness-audit" class="state-readiness-audit"></p>
+          <p class="state-readiness-repro">Reproduce: <code>python tools/generate_state_of_readiness.py</code></p>
+        </div>
+      </section>
       <div id="leaderboard-summary" class="stat-grid"></div>
       <div id="leaderboard-filters" class="filter-row" role="group" aria-label="Filter leaderboard"></div>
       <div id="leaderboard-list" class="leaderboard-list"></div>
@@ -341,6 +370,18 @@
       </div>
     </section>
 
+    <section id="self-improve" class="panel" data-view="evidence" hidden aria-labelledby="self-improve-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="self-improve-title">Self-improvement benchmark: before and after</h2>
+          <p class="muted">Analyzed from the real Sarvam Code usage trace: redundant uncached context and failed/retracted retries cut from the workflow, with INR and latency before and after.</p>
+        </div>
+      </div>
+      <p id="self-improve-status" class="status-line" role="status" aria-live="polite"></p>
+      <div id="self-improve-summary" class="stat-grid"></div>
+      <div id="self-improve-optimizations" class="table-wrap"></div>
+    </section>
+
     <section id="patches" class="panel" data-view="evidence" hidden aria-labelledby="patches-title">
       <div class="panel-head">
         <div>
@@ -453,7 +494,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>Quan Way serves only local artifacts on 127.0.0.1. No repository content is executed and no client input selects a filesystem path.</p>
+    <p>Public static demo: recorded previews of the Quan Way dashboard. No repository content is executed and no client input selects a filesystem path.</p>
   </footer>
 
   <div id="tour-overlay" class="tour-overlay" hidden>

@@ -706,7 +706,11 @@ html body .hero h1 {
 html body .hero-sub {
   margin: 0 auto 1.6rem;
   max-width: 62ch;
-  color: rgba(255, 255, 255, 0.72);
+  padding: 0.55rem 1.05rem;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.42);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.78);
   font-size: 0.98rem;
   line-height: 1.6;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.85);
@@ -1093,6 +1097,7 @@ html[data-glass="off"] body .topnav-tab[aria-selected="true"] {
   html body .static-banner,
   html body .site-footer,
   html body .hero-eyebrow,
+  html body .hero-sub,
   html body .hero-stat,
   html body .brand-sub {
     background: Canvas !important;

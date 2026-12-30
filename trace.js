@@ -876,8 +876,111 @@
     }
   }
 
+  function renderSelfImprove(payload) {
+    const status = document.getElementById("self-improve-status");
+    const summary = document.getElementById("self-improve-summary");
+    const container = document.getElementById("self-improve-optimizations");
+    if (!summary || !container) return;
+    clear(summary);
+    clear(container);
+    if (!payload || payload.available === false) {
+      if (status) {
+        status.textContent = "Self-improvement benchmark unavailable: " + ((payload && payload.error) || "usage_unavailable");
+      }
+      return;
+    }
+    if (status) {
+      status.textContent =
+        "Recorded from thread " + (payload.thread_id_short || "-") +
+        " at " + (payload.recorded_at || "-") +
+        ". " + (payload.note || "");
+    }
+    const before = payload.before || {};
+    const after = payload.after || {};
+    const savings = payload.savings || {};
+    const beforeTokens = (before.tokens || {}).total_tokens;
+    const afterTokens = (after.tokens || {}).total_tokens;
+
+    function card(label, value, sub) {
+      const box = el("div", "stat-box");
+      box.appendChild(el("div", "label", label));
+      box.appendChild(el("div", "value", value));
+      if (sub) box.appendChild(el("div", "muted small", sub));
+      return box;
+    }
+
+    summary.appendChild(card("Tokens before", fmtNum(beforeTokens)));
+    summary.appendChild(card(
+      "Tokens after",
+      fmtNum(afterTokens),
+      "\u2212" + fmtNum(savings.tokens) + " (" + (savings.tokens_pct === undefined ? "-" : savings.tokens_pct) + "%)"
+    ));
+    summary.appendChild(card("INR before", fmtInr(before.cost_inr)));
+    summary.appendChild(card(
+      "INR after",
+      fmtInr(after.cost_inr),
+      "\u2212" + fmtInr(savings.cost_inr) + " (" + (savings.cost_pct === undefined ? "-" : savings.cost_pct) + "%)"
+    ));
+    summary.appendChild(card("Latency before", fmtMs(before.latency_ms)));
+    summary.appendChild(card(
+      "Latency after",
+      fmtMs(after.latency_ms),
+      "\u2212" + fmtMs(savings.latency_ms) + " (" + (savings.latency_pct === undefined ? "-" : savings.latency_pct) + "%)"
+    ));
+    summary.appendChild(card(
+      "Requests",
+      fmtNum(before.requests) + " \u2192 " + fmtNum(after.requests),
+      "\u2212" + fmtNum(savings.requests) + " failed/retracted"
+    ));
+    summary.appendChild(card(
+      "Mean latency",
+      fmtMs(before.mean_latency_ms) + " \u2192 " + fmtMs(after.mean_latency_ms),
+      "p95 " + fmtMs(before.p95_latency_ms) + " \u2192 " + fmtMs(after.p95_latency_ms)
+    ));
+
+    const optimizations = Array.isArray(payload.optimizations) ? payload.optimizations : [];
+    if (!optimizations.length) {
+      container.appendChild(el("p", "muted", "No optimizations recorded."));
+      return;
+    }
+    const table = el("table", "trace-event-table");
+    const thead = el("thead");
+    const headRow = el("tr");
+    for (const heading of ["Optimization", "Events", "Tokens cut", "INR cut", "Latency cut", "Basis"]) {
+      headRow.appendChild(el("th", null, heading));
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = el("tbody");
+    for (const item of optimizations) {
+      const tr = el("tr");
+      const titleTd = el("td");
+      titleTd.appendChild(el("div", "mono", item.title || item.id || "-"));
+      if (item.description) titleTd.appendChild(el("div", "muted small", item.description));
+      tr.appendChild(titleTd);
+      tr.appendChild(el("td", "mono", fmtNum(item.events)));
+      tr.appendChild(el("td", "mono", fmtNum(item.tokens)));
+      tr.appendChild(el("td", "mono", fmtInr(item.cost_inr)));
+      const latencyText = fmtMs(item.latency_ms) + (item.latency_kind ? " (" + item.latency_kind + ")" : "");
+      tr.appendChild(el("td", "mono", latencyText));
+      tr.appendChild(el("td", null, item.basis || "-"));
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    container.appendChild(table);
+  }
+
+  function loadSelfImprove() {
+    fetchJson("/api/self-improve")
+      .then(renderSelfImprove)
+      .catch(function (err) {
+        renderSelfImprove({ available: false, error: err && err.message ? err.message : "error" });
+      });
+  }
+
   function load() {
     setStatus("Loading agent trace...", "busy");
+    loadSelfImprove();
     fetchJson("/api/agent-trace")
       .then(function (trace) {
         state.trace = trace;

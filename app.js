@@ -737,7 +737,7 @@
       })
       .then(function (result) {
         setAuditStatus(
-          "Audit complete for " + repoId + ": " + (result.decision || "UNKNOWN") +
+          (result.replay ? "Recorded preview: audit complete for " : "Audit complete for ") + repoId + ": " + (result.decision || "UNKNOWN") +
             " (score " + (result.score === null || result.score === undefined ? "-" : result.score) + ").",
           "ok"
         );
@@ -899,11 +899,12 @@
       container.appendChild(el("p", "muted", "Migration summary is not available."));
       return;
     }
-    const summary = migrations.summary || {};
+    // /api/migrations nests the summary; /api/overview returns the flat summary.
+    const summary = migrations.summary || migrations;
     const stats = el("div", "detail-grid");
     stats.appendChild(statBox("Go version", summary.go_version || "-"));
-    stats.appendChild(statBox("All tests passed", String(summary.all_tests_passed)));
-    stats.appendChild(statBox("All after READY", String(summary.all_after_ready)));
+    stats.appendChild(statBox("All tests passed", summary.all_tests_passed === undefined || summary.all_tests_passed === null ? "-" : String(summary.all_tests_passed)));
+    stats.appendChild(statBox("All after READY", summary.all_after_ready === undefined || summary.all_after_ready === null ? "-" : String(summary.all_after_ready)));
     container.appendChild(stats);
     if (summary.note) container.appendChild(el("p", "muted", summary.note));
 
@@ -912,8 +913,8 @@
         m.id,
         m.before,
         m.after,
-        String(m.before_score),
-        String(m.after_score),
+        m.before_score === undefined || m.before_score === null ? "-" : String(m.before_score),
+        m.after_score === undefined || m.after_score === null ? "-" : String(m.after_score),
         m.base_commit ? shortHash(m.base_commit) : "-",
         m.patch_sha256 ? shortHash(m.patch_sha256) : "-",
         m.tests_passed ? "pass" : "fail",
@@ -949,11 +950,12 @@
       container.appendChild(el("p", "muted", "Receipts are not available."));
       return;
     }
-    const manifest = receipts.manifest || {};
+    // /api/receipts nests the manifest and rows; /api/overview returns the flat manifest.
+    const manifest = receipts.manifest || receipts;
     const totals = manifest.totals || {};
     const stats = el("div", "detail-grid");
     stats.appendChild(statBox("Receipts", fmtNum(manifest.receipt_count)));
-    stats.appendChild(statBox("Chain valid", String(manifest.chain_valid)));
+    stats.appendChild(statBox("Chain valid", manifest.chain_valid === undefined || manifest.chain_valid === null ? "-" : String(manifest.chain_valid)));
     stats.appendChild(statBox("Total tokens", fmtNum(totals.total_tokens)));
     stats.appendChild(statBox("Total INR (estimate)", fmtInr(manifest.total_amount_inr)));
     stats.appendChild(statBox("Scope", manifest.scope || "-"));
@@ -970,8 +972,8 @@
     const rows = (receipts.receipts || []).map(function (r) {
       const tokens = r.token_counts || {};
       return [
-        String(r.sequence),
-        r.receipt_id,
+        r.sequence === undefined || r.sequence === null ? "-" : String(r.sequence),
+        r.receipt_id || "-",
         r.model || "-",
         r.task || "-",
         fmtNum(tokens.total_tokens),
@@ -1407,7 +1409,7 @@
         const kind = decision === "READY" ? "ok" : decision === "BLOCKED" ? "blocked" : "warn";
         setStatus(
           status,
-          "Scan complete for " + ((payload.repo && payload.repo.id) || url) + ": " + decision +
+          (payload.replay ? "Recorded preview for " : "Scan complete for ") + ((payload.repo && payload.repo.id) || url) + ": " + decision +
             " (score " + (payload.score === null || payload.score === undefined ? "-" : payload.score) +
             ", " + fmtNum(payload.blockers_count) + " blockers, " + fmtNum(payload.findings_count) +
             " findings) in " + fmtDuration(payload.duration_ms) + ".",
@@ -2722,6 +2724,21 @@
       .catch(function () { /* keep the static fallback */ });
   }
 
+  function loadEvidenceDetails(fallback) {
+    // The overview carries flat summaries; fetch the full payloads so the
+    // Evidence tab shows migration artifacts and receipt rows on live and static.
+    const migrationsPromise = fetchJson("/api/migrations").catch(function () {
+      return fallback && fallback.migrations;
+    });
+    const receiptsPromise = fetchJson("/api/receipts").catch(function () {
+      return fallback && fallback.receipts;
+    });
+    return Promise.all([migrationsPromise, receiptsPromise]).then(function (results) {
+      renderMigrations(results[0]);
+      renderReceipts(results[1]);
+    });
+  }
+
   function loadOverview() {
     return fetch("/api/overview")
       .then(function (response) {
@@ -2742,6 +2759,7 @@
           renderMigrations(data.migrations);
           renderReceipts(data.receipts);
           renderLimits(data.limits || []);
+          loadEvidenceDetails(data);
         });
         if (selectedRepoId) {
           const cards = document.querySelectorAll(".repo-card");

@@ -2,11 +2,17 @@
 
 (function () {
   var VIEW_NAMES = ["scan", "leaderboard", "labs", "copilot", "evidence"];
-  var SILENCE_RMS = 0.018;
-  var SILENCE_MS = 1100;
-  var MIN_RECORD_MS = 700;
+  var TARGET_SAMPLE_RATE = 16000;
+  var PRE_ROLL_MS = 300;
+  var SILENCE_MS = 1600;
+  var SILENCE_RMS = 0.012;
+  var CALIBRATION_MS = 350;
+  var MIN_SPEECH_MS = 300;
   var MAX_RECORD_MS = 30000;
-  var NO_SPEECH_MS = 6000;
+  var NO_SPEECH_MS = 8000;
+  var MIN_SPEECH_RMS = 0.012;
+  var MIN_SILENCE_RMS = 0.008;
+  var SPEECH_CONFIRM_FRAMES = 2;
   var WAVEFORM_BARS = 48;
 
   var state = {
@@ -30,8 +36,25 @@
     waveformRaf: 0,
     waveformStream: null,
     waveformOwnsStream: false,
+    captureMode: null,
+    captureNode: null,
+    captureSource: null,
+    captureFilter: null,
+    captureSink: null,
+    resampler: null,
+    preRoll: [],
+    recorded: [],
+    noiseFloor: 0,
+    speechThreshold: MIN_SPEECH_RMS,
+    silenceThreshold: MIN_SILENCE_RMS,
+    calibrating: false,
+    calibrationStart: 0,
+    calibrationSamples: [],
+    listeningSince: 0,
     speechDetected: false,
-    silenceSince: 0
+    speechFrames: 0,
+    silenceSince: 0,
+    speechStartedAt: 0
   };
 
   function el(tag, className, text) {
@@ -300,10 +323,183 @@
     }
   }
 
+  function computeRms(samples) {
+    var sum = 0;
+    for (var i = 0; i < samples.length; i++) {
+      sum += samples[i] * samples[i];
+    }
+    return Math.sqrt(sum / (samples.length || 1));
+  }
+
+  function concatFrames(frames) {
+    var total = 0;
+    for (var i = 0; i < frames.length; i++) total += frames[i].length;
+    var out = new Float32Array(total);
+    var offset = 0;
+    for (var j = 0; j < frames.length; j++) {
+      out.set(frames[j], offset);
+      offset += frames[j].length;
+    }
+    return out;
+  }
+
+  function resampleLinear(samples, fromRate, toRate) {
+    if (!samples.length || fromRate === toRate) return samples;
+    var ratio = fromRate / toRate;
+    var outLength = Math.max(1, Math.round(samples.length / ratio));
+    var out = new Float32Array(outLength);
+    for (var i = 0; i < outLength; i++) {
+      var pos = i * ratio;
+      var idx = Math.floor(pos);
+      var frac = pos - idx;
+      var a = samples[idx] || 0;
+      var b = samples[idx + 1] !== undefined ? samples[idx + 1] : a;
+      out[i] = a + (b - a) * frac;
+    }
+    return out;
+  }
+
+  function writeAscii(view, offset, text) {
+    for (var i = 0; i < text.length; i++) {
+      view.setUint8(offset + i, text.charCodeAt(i));
+    }
+  }
+
+  // Encode mono PCM16 WAV at 16kHz (Saaras v4's preferred clean input).
+  function encodeWav16k(samples, sampleRate) {
+    var mono = resampleLinear(samples, sampleRate || TARGET_SAMPLE_RATE, TARGET_SAMPLE_RATE);
+    var dataBytes = mono.length * 2;
+    var buffer = new ArrayBuffer(44 + dataBytes);
+    var view = new DataView(buffer);
+    writeAscii(view, 0, "RIFF");
+    view.setUint32(4, 36 + dataBytes, true);
+    writeAscii(view, 8, "WAVE");
+    writeAscii(view, 12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, TARGET_SAMPLE_RATE, true);
+    view.setUint32(28, TARGET_SAMPLE_RATE * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeAscii(view, 36, "data");
+    view.setUint32(40, dataBytes, true);
+    var offset = 44;
+    for (var i = 0; i < mono.length; i++) {
+      var s = Math.max(-1, Math.min(1, mono[i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      offset += 2;
+    }
+    return new Blob([buffer], { type: "audio/wav" });
+  }
+
+  function resetCaptureState() {
+    state.preRoll = [];
+    state.recorded = [];
+    state.noiseFloor = 0;
+    state.speechThreshold = MIN_SPEECH_RMS;
+    state.silenceThreshold = MIN_SILENCE_RMS;
+    state.calibrating = true;
+    state.calibrationStart = 0;
+    state.calibrationSamples = [];
+    state.listeningSince = 0;
+    state.speechDetected = false;
+    state.speechFrames = 0;
+    state.silenceSince = 0;
+    state.speechStartedAt = 0;
+  }
+
+  function trimPreRoll(frameMs) {
+    var maxFrames = Math.max(1, Math.floor(PRE_ROLL_MS / Math.max(1, frameMs)));
+    while (state.preRoll.length > maxFrames) state.preRoll.shift();
+  }
+
+  // Calibrate room noise from the first ~350ms, then derive adaptive thresholds.
+  function finishCalibration() {
+    var samples = state.calibrationSamples;
+    var floor = 0;
+    if (samples.length) {
+      var sorted = samples.slice().sort(function (a, b) { return a - b; });
+      floor = sorted[Math.floor(sorted.length / 2)];
+    }
+    state.noiseFloor = floor;
+    state.speechThreshold = Math.min(0.09, Math.max(MIN_SPEECH_RMS, floor * 2.8 + 0.004));
+    state.silenceThreshold = Math.min(0.06, Math.max(MIN_SILENCE_RMS, floor * 1.8 + 0.002));
+    state.calibrating = false;
+    state.calibrationSamples = [];
+    state.listeningSince = Date.now();
+    setStatus("Listening... speak now (auto-stops on silence).", "");
+  }
+
+  function handleCaptureFrame(frame, sampleRate) {
+    var now = Date.now();
+    var rms = computeRms(frame);
+    var frameMs = (frame.length / sampleRate) * 1000;
+    if (state.calibrating) {
+      if (!state.calibrationStart) state.calibrationStart = now;
+      state.calibrationSamples.push(rms);
+      state.preRoll.push(frame);
+      trimPreRoll(frameMs);
+      if (now - state.calibrationStart >= CALIBRATION_MS) finishCalibration();
+      return;
+    }
+    if (!state.speechDetected) {
+      state.preRoll.push(frame);
+      trimPreRoll(frameMs);
+      if (rms >= state.speechThreshold) {
+        state.speechFrames += 1;
+        if (state.speechFrames >= SPEECH_CONFIRM_FRAMES) {
+          state.speechDetected = true;
+          state.speechStartedAt = now;
+          state.silenceSince = 0;
+          state.recorded = state.preRoll.slice();
+          state.preRoll = [];
+        }
+      } else {
+        state.speechFrames = 0;
+      }
+      if (state.listeningSince && now - state.listeningSince >= NO_SPEECH_MS) {
+        stopRecording("timeout");
+      }
+      return;
+    }
+    state.recorded.push(frame);
+    if (rms < state.silenceThreshold) {
+      if (!state.silenceSince) state.silenceSince = now;
+      var speechMs = now - state.speechStartedAt;
+      if (now - state.silenceSince >= SILENCE_MS && speechMs >= MIN_SPEECH_MS) {
+        stopRecording("silence");
+        return;
+      }
+    } else {
+      state.silenceSince = 0;
+    }
+    if (now - state.startedAt >= MAX_RECORD_MS) {
+      stopRecording("max");
+    }
+  }
+
   function stopWaveform() {
     if (state.waveformRaf) {
       cancelAnimationFrame(state.waveformRaf);
       state.waveformRaf = 0;
+    }
+    if (state.captureNode) {
+      try { state.captureNode.onaudioprocess = null; } catch (err) { /* ignore */ }
+      try { state.captureNode.disconnect(); } catch (err) { /* ignore */ }
+      state.captureNode = null;
+    }
+    if (state.captureFilter) {
+      try { state.captureFilter.disconnect(); } catch (err) { /* ignore */ }
+      state.captureFilter = null;
+    }
+    if (state.captureSource) {
+      try { state.captureSource.disconnect(); } catch (err) { /* ignore */ }
+      state.captureSource = null;
+    }
+    if (state.captureSink) {
+      try { state.captureSink.disconnect(); } catch (err) { /* ignore */ }
+      state.captureSink = null;
     }
     state.analyser = null;
     state.speechDetected = false;
@@ -347,10 +543,16 @@
         if (resumed && typeof resumed.catch === "function") resumed.catch(function () {});
       }
       var source = audioCtx.createMediaStreamSource(stream);
+      // High-pass filter strips rumble/hum alongside the browser noiseSuppression constraint.
+      var filter = audioCtx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.value = 85;
+      filter.Q.value = 0.7;
       var analyser = audioCtx.createAnalyser();
       analyser.fftSize = 1024;
       analyser.smoothingTimeConstant = 0.65;
-      source.connect(analyser);
+      source.connect(filter);
+      filter.connect(analyser);
       state.audioContext = audioCtx;
       state.analyser = analyser;
       state.waveformStream = stream;
@@ -358,6 +560,37 @@
       state.speechDetected = false;
       state.silenceSince = 0;
       if (canvas) canvas.classList.add("is-active");
+
+      if (opts.capture) {
+        var processor = audioCtx.createScriptProcessor(4096, 1, 1);
+        var sink = audioCtx.createGain();
+        sink.gain.value = 0;
+        filter.connect(processor);
+        processor.connect(sink);
+        sink.connect(audioCtx.destination);
+        state.captureNode = processor;
+        state.captureFilter = filter;
+        state.captureSource = source;
+        state.captureSink = sink;
+        processor.onaudioprocess = function (event) {
+          if (!state.recording || !state.captureNode) return;
+          var input = event.inputBuffer;
+          var channels = input.numberOfChannels || 1;
+          var frame;
+          if (channels > 1) {
+            var len = input.length;
+            frame = new Float32Array(len);
+            for (var c = 0; c < channels; c++) {
+              var data = input.getChannelData(c);
+              for (var i = 0; i < len; i++) frame[i] += data[i] / channels;
+            }
+          } else {
+            frame = new Float32Array(input.getChannelData(0));
+          }
+          handleCaptureFrame(frame, audioCtx.sampleRate);
+        };
+      }
+
       var buffer = new Uint8Array(analyser.fftSize);
       var tick = function () {
         if (!state.analyser) return;
@@ -369,7 +602,7 @@
         }
         var rms = Math.sqrt(sum / buffer.length);
         drawWaveform(canvas, buffer, rms);
-        if (opts.autoStop) {
+        if (opts.autoStop && !opts.capture) {
           var now = Date.now();
           var elapsed = now - state.startedAt;
           if (rms >= SILENCE_RMS) {
@@ -377,7 +610,7 @@
             state.silenceSince = 0;
           } else if (state.speechDetected) {
             if (!state.silenceSince) state.silenceSince = now;
-            else if (now - state.silenceSince >= SILENCE_MS && elapsed >= MIN_RECORD_MS) {
+            else if (now - state.silenceSince >= SILENCE_MS && elapsed >= MIN_SPEECH_MS) {
               stopRecording();
               return;
             }
@@ -540,14 +773,39 @@
     }
   }
 
-  function stopRecording() {
-    if (state.mediaRecorder && state.recording) {
-      stopWaveform();
+  function stopRecording(reason) {
+    if (!state.recording) return;
+    state.recording = false;
+    var sampleRate = state.audioContext ? state.audioContext.sampleRate : TARGET_SAMPLE_RATE;
+    var frames;
+    if (state.speechDetected) {
+      frames = state.recorded;
+    } else if (reason === "manual") {
+      frames = state.preRoll;
+    } else {
+      frames = [];
+    }
+    var stream = state.mediaStream;
+    state.mediaStream = null;
+    state.mediaRecorder = null;
+    stopWaveform();
+    if (stream) {
       try {
-        state.mediaRecorder.stop();
+        stream.getTracks().forEach(function (track) { track.stop(); });
       } catch (err) {
         /* ignore */
       }
+    }
+    var samples = frames && frames.length ? concatFrames(frames) : null;
+    var audioDuration = samples ? samples.length / sampleRate : 0;
+    state.preRoll = [];
+    state.recorded = [];
+    if (samples && audioDuration >= 0.15) {
+      var blob = encodeWav16k(samples, sampleRate);
+      sendAudio(blob, audioDuration);
+    } else {
+      setMicState(false, "Speak");
+      setStatus(reason === "timeout" ? "No speech detected." : "Stopped listening.", "");
     }
   }
 
@@ -560,7 +818,7 @@
     var url = "/api/copilot/stt?mode=codemix&duration_s=" + encodeURIComponent(String(durationS || 0));
     fetch(url, {
       method: "POST",
-      headers: { "Content-Type": blob.type || "audio/webm" },
+      headers: { "Content-Type": blob.type || "audio/wav" },
       body: blob
     })
       .then(function (response) {
@@ -595,13 +853,21 @@
   function startRecording() {
     if (state.recording || state.starting) return;
     interruptSpeech();
-    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || typeof window.MediaRecorder !== "function") {
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || typeof Ctor !== "function") {
       startBrowserRecognition();
       return;
     }
     state.starting = true;
     navigator.mediaDevices
-      .getUserMedia({ audio: true })
+      .getUserMedia({
+        audio: {
+          channelCount: 1,
+          noiseSuppression: true,
+          echoCancellation: true,
+          autoGainControl: true
+        }
+      })
       .then(function (stream) {
         state.starting = false;
         if (state.recording) {
@@ -609,30 +875,18 @@
           return;
         }
         state.mediaStream = stream;
-        state.chunks = [];
-        var recorder = new MediaRecorder(stream);
-        state.mediaRecorder = recorder;
         state.recording = true;
         state.startedAt = Date.now();
+        resetCaptureState();
         setMicState(true, "Stop");
-        setStatus("Listening... speak now (auto-stops on silence).", "");
-        startWaveform(stream, { autoStop: true, ownsStream: false });
-        recorder.ondataavailable = function (event) {
-          if (event.data && event.data.size > 0) state.chunks.push(event.data);
-        };
-        recorder.onstop = function () {
+        setStatus("Calibrating room noise...", "");
+        var ok = startWaveform(stream, { autoStop: true, ownsStream: false, capture: true });
+        if (!ok) {
           state.recording = false;
-          stopWaveform();
-          var durationS = (Date.now() - state.startedAt) / 1000;
-          var blob = new Blob(state.chunks, { type: recorder.mimeType || "audio/webm" });
-          if (state.mediaStream) {
-            state.mediaStream.getTracks().forEach(function (track) { track.stop(); });
-          }
           state.mediaStream = null;
-          state.mediaRecorder = null;
-          if (blob.size > 0) sendAudio(blob, durationS);
-        };
-        recorder.start();
+          stream.getTracks().forEach(function (track) { track.stop(); });
+          startBrowserRecognition();
+        }
       })
       .catch(function () {
         state.starting = false;
@@ -643,7 +897,7 @@
   function toggleMic() {
     interruptSpeech();
     if (state.recording) {
-      stopRecording();
+      stopRecording("manual");
       return;
     }
     if (state.recognition) {

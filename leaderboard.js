@@ -497,6 +497,98 @@
     return true;
   }
 
+  function renderStateOfReadiness(payload) {
+    const section = document.getElementById("state-of-readiness");
+    if (!section) return;
+    if (!payload || typeof payload !== "object" || !payload.headline) {
+      section.hidden = true;
+      return;
+    }
+    const headline = payload.headline || {};
+    const tools = payload.audit_tools || {};
+    const osv = tools.osv_scanner || {};
+    const gov = tools.govulncheck || {};
+
+    const meta = document.getElementById("state-readiness-meta");
+    if (meta) {
+      const generated = typeof payload.generated_at === "string" ? payload.generated_at : "";
+      meta.textContent =
+        (generated ? "Generated " + generated + ". " : "") +
+        "Every number is computed from public_repos.lock.json, quanway/data/india_stack.json, and artifacts/audits/*.json.";
+    }
+
+    const verdict = document.getElementById("state-readiness-verdict");
+    if (verdict) {
+      const takeaways = Array.isArray(payload.takeaways) ? payload.takeaways : [];
+      verdict.textContent = takeaways.length
+        ? takeaways[0]
+        : fmtNum(headline.ready_count) + " of " + fmtNum(headline.scanned_repos) + " scanned repositories are READY.";
+    }
+
+    const stats = document.getElementById("state-readiness-stats");
+    if (stats) {
+      clear(stats);
+      stats.appendChild(statBox("Indexed repos", fmtNum(headline.total_repos), "stat-box--total"));
+      stats.appendChild(statBox("Deep-audited", fmtNum(headline.scanned_repos), "stat-box--score"));
+      stats.appendChild(statBox("READY", fmtNum(headline.ready_count), "stat-box--ready"));
+      stats.appendChild(statBox("BLOCKED", fmtNum(headline.blocked_count), "stat-box--blocked"));
+      stats.appendChild(statBox("Catalog-only", fmtNum(headline.catalog_only_count), "stat-box--india"));
+      const avg =
+        typeof headline.average_score === "number" && isFinite(headline.average_score)
+          ? headline.average_score.toFixed(1)
+          : "-";
+      stats.appendChild(statBox("Avg score", avg, "stat-box--score"));
+    }
+
+    const rules = document.getElementById("state-readiness-rules");
+    if (rules) {
+      clear(rules);
+      for (const item of Array.isArray(payload.top_blocker_rules) ? payload.top_blocker_rules : []) {
+        const li = el("li", "state-readiness-item");
+        li.appendChild(el("code", "state-readiness-rule", String(item.rule_id || "-")));
+        li.appendChild(el("span", "state-readiness-count", fmtNum(item.count) + " occurrences"));
+        rules.appendChild(li);
+      }
+    }
+
+    const blocked = document.getElementById("state-readiness-blocked");
+    if (blocked) {
+      clear(blocked);
+      for (const item of Array.isArray(payload.top_blocked_repos) ? payload.top_blocked_repos : []) {
+        const li = el("li", "state-readiness-item");
+        li.appendChild(el("span", "state-readiness-repo", String(item.id || "-")));
+        li.appendChild(
+          el(
+            "span",
+            "state-readiness-count",
+            fmtNum(item.blockers_count) + " blockers / " + fmtNum(item.findings_count) + " findings"
+          )
+        );
+        blocked.appendChild(li);
+      }
+    }
+
+    const ready = document.getElementById("state-readiness-ready");
+    if (ready) {
+      clear(ready);
+      for (const item of Array.isArray(payload.ready_repos) ? payload.ready_repos : []) {
+        ready.appendChild(badge(String(item.id || "-"), "ready"));
+      }
+    }
+
+    const audit = document.getElementById("state-readiness-audit");
+    if (audit) {
+      audit.textContent =
+        fmtNum(tools.audits) + " deep audits: OSV Scanner " + fmtNum(osv.passed) + " passed / " +
+        fmtNum(osv.skipped) + " skipped / " + fmtNum(osv.failed) + " failed; govulncheck " +
+        fmtNum(gov.passed) + " passed / " + fmtNum(gov.skipped) + " skipped / " +
+        fmtNum(gov.failed) + " failed. " + fmtNum(tools.findings_total) + " findings, " +
+        fmtNum(tools.blockers_total) + " named blockers.";
+    }
+
+    section.hidden = false;
+  }
+
   function renderSummary(payload) {
     const container = document.getElementById("leaderboard-summary");
     if (!container) return;
@@ -646,6 +738,9 @@
       fetchJson("/api/scorecards").catch(function () {
         return null;
       }),
+      fetchJson("/api/state-of-readiness").catch(function () {
+        return null;
+      }),
     ])
       .then(function (results) {
         leaderboard = results[0] || {};
@@ -658,6 +753,7 @@
             if (card.id) scorecardByRepo.set(card.id, card);
           }
         }
+        renderStateOfReadiness(results[2]);
         renderSummary(leaderboard);
         renderFilters();
         renderList();
@@ -676,6 +772,8 @@
         const summaryEl = document.getElementById("leaderboard-summary");
         const filtersEl = document.getElementById("leaderboard-filters");
         const listEl = document.getElementById("leaderboard-list");
+        const readinessEl = document.getElementById("state-of-readiness");
+        if (readinessEl) readinessEl.hidden = true;
         if (summaryEl) clear(summaryEl);
         if (filtersEl) clear(filtersEl);
         if (listEl) {
