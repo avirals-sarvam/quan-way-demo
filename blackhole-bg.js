@@ -81,11 +81,8 @@
   var running = false;
   var rafId = 0;
   var elapsed = 0;
-  var lastNow = 0;
   var resizeTimer = 0;
-  var renderScale = 0.9;
-  var frameAccum = 0;
-  var frameCount = 0;
+  var renderScale = 0.85;
 
   // ---------- 1. WebGL raymarched Schwarzschild black hole shader ----------
   var gl = glCanvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "high-performance" });
@@ -209,9 +206,8 @@
 
         void main() {
           vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
-          uv.y -= 0.14;
 
-          float roll = -0.17;
+          float roll = 0.0;
           mat2 rMat = mat2(cos(roll), -sin(roll), sin(roll), cos(roll));
           uv = rMat * uv;
 
@@ -222,7 +218,7 @@
           vec3 fwd = normalize(-ro);
           vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), fwd));
           vec3 up = cross(fwd, right);
-          vec3 rd = normalize(fwd * 1.48 + right * uv.x + up * uv.y);
+          vec3 rd = normalize(fwd * 0.90 + right * uv.x + up * uv.y);
 
           float emerge = clamp(u_emerge, 0.0, 1.0);
           if (emerge <= 0.06) {
@@ -283,7 +279,7 @@
                 float streak = fbm(sp * 3.0 + vec2(hr * 6.5 - u_time * 0.35, 0.0));
                 float filament = smoothstep(0.18, 0.92, ring * 0.65 + streak * 0.55);
 
-                float radialFade = smoothstep(0.0, 0.09, normR) * pow(1.0 - normR, 1.72);
+                float radialFade = smoothstep(0.0, 0.22, normR) * pow(1.0 - normR, 1.72);
                 float doppler = clamp(1.0 + 0.70 * (-hit.x / (hr + 1e-4)), 0.30, 1.88);
                 float temp = clamp((1.0 - normR * 0.85) * (0.65 + 0.45 * doppler), 0.0, 1.15);
 
@@ -416,7 +412,7 @@
   }
 
   var tilt = 0.25;
-  var roll = -0.17;
+  var roll = 0.0;
   var cosR = Math.cos(roll), sinR = Math.sin(roll);
 
   // Batched particle drawing: 16 color buckets x 2 size classes, reused each
@@ -482,12 +478,7 @@
       gl.uniform1f(uTime, t);
       gl.uniform1f(uEmerge, bhEmerge);
       gl.uniform1f(uFlash, flashPeak);
-      gl.uniform1f(
-        uSteps,
-        t < 3.6
-          ? (softwareGL ? 32.0 : 82.0)
-          : (softwareGL ? 20.0 : (renderScale < 0.7 ? 48.0 : 60.0))
-      );
+      gl.uniform1f(uSteps, softwareGL ? 24.0 : 82.0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
@@ -645,45 +636,27 @@
     pCtx.globalCompositeOperation = "source-over";
   }
 
-  function adaptQuality(dt) {
-    frameAccum += dt;
-    frameCount += 1;
-    if (frameCount < 15) return;
-    var avg = frameAccum / frameCount;
-    frameAccum = 0;
-    frameCount = 0;
-    var minScale = softwareGL ? 0.3 : 0.55;
-    if (avg > 0.045 && renderScale > minScale) {
-      renderScale = Math.max(minScale, renderScale - 0.1);
-      resizeWebGL();
-    } else if (avg < 0.036 && renderScale < 1.0) {
-      renderScale = Math.min(1.0, renderScale + 0.05);
-      resizeWebGL();
-    }
-  }
-
   // The background is capped at 30 fps: the accretion disk is slow-moving, so
   // half the frames look identical while costing half the GPU and compositing.
+  // Keep the phase aligned to the 30 fps grid so frames are evenly spaced.
   var FRAME_MS = 1000 / 30;
   var lastRender = 0;
 
   function frame(now) {
     if (!running) return;
     rafId = window.requestAnimationFrame(frame);
-    if (now - lastRender < FRAME_MS - 2) return;
+    if (!lastRender) lastRender = now - FRAME_MS;
+    var sinceRender = now - lastRender;
+    if (sinceRender < FRAME_MS - 1) return;
+    lastRender = now - (sinceRender % FRAME_MS);
     if (!glInited) initGL();
-    var dt = lastNow ? (now - lastNow) * 0.001 : 0.033;
-    lastNow = now;
-    lastRender = now;
     elapsed = (now - startTime) * 0.001;
     renderAt(elapsed);
-    adaptQuality(dt);
   }
 
   function start() {
     if (running || reducedMotion) return;
     running = true;
-    lastNow = 0;
     lastRender = 0;
     rafId = window.requestAnimationFrame(frame);
   }
