@@ -1,7 +1,7 @@
 /* ==========================================================================
    Quan Way - Monochrome black theme
    Loads last. Removes the colored gradients and aurora, keeps the UI black,
-   white, and gray, and puts the quantum particle canvas behind the content.
+   white, and gray, and puts the two-layer black hole canvas behind the content.
    ========================================================================== */
 
 :root {
@@ -51,13 +51,13 @@ body {
   background-image: none !important;
 }
 
-/* The quantum canvas replaces the old grid and aurora. */
+/* The two-layer black hole engine replaces the old grid and aurora. */
 body::before,
 body::after {
   display: none !important;
 }
 
-#quantum-bg {
+#blackhole-bg {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -65,11 +65,27 @@ body::after {
   z-index: 0;
   pointer-events: none;
   background: #000000;
+  overflow: hidden;
 }
 
-/* Remove every colored gradient background. Keep the liquid glass engine's
-   monochrome overlay/glow layers and the select arrow. */
-html body *:not(.lg-overlay):not(.lg-glow):not(.lg-fill):not(.lg-lens):not(select),
+#blackhole-bg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#blackhole-webgl {
+  z-index: 0;
+}
+
+#blackhole-particles {
+  z-index: 1;
+}
+
+/* Remove every colored gradient background. Keep the select arrow. */
+html body *:not(select),
 html body *::before,
 html body *::after {
   background-image: none !important;
@@ -85,72 +101,237 @@ html {
 }
 
 /* --------------------------------------------------------------------------
-   Black fallbacks for surfaces before the glass engine builds (or when off)
+   Pure-CSS Liquid Glass surfaces (no JS refraction engine)
    -------------------------------------------------------------------------- */
 
-.topbar:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.topbar.scrolled:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.panel:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.hero:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.scan-form:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.tour-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.scorecard-dialog:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.static-banner:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.site-footer:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.detail:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.table-wrap:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.callout:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.status-line:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.graph-wrap:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.stat-box:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.size-group:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.compare-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.state-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.patch-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.trace-ticker-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-div.action-block:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.repo-card:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.btn:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.chip:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.tab:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.meta-pill:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.loopback-pill:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.badge:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.glass:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.glass-interactive:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.hndl-stage:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.hndl-timeline:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.hndl-detail:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.trace-graph:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]),
-.trace-events:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]) {
-  background-color: #050505 !important;
+/* The hero is transparent so the headline floats over the sharp black hole. */
+html body .hero {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Floating glass command center topbar (demo-inspired). The outer bar is a
+   transparent sticky wrapper; the inner row is the rounded glass pill. */
+html body .topbar {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 30;
+  padding: 0 1rem;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-bottom: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html body .topbar-inner {
+  position: relative;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0.55rem 1rem;
+  border-radius: 18px;
+  background-color: rgba(8, 8, 8, 0.56) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.088) 0%, rgba(255, 255, 255, 0.024) 50%, rgba(255, 255, 255, 0.056) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06), 0 24px 56px rgba(0, 0, 0, 0.62) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+  backdrop-filter: blur(18px) saturate(170%) !important;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+html body .topbar-inner:hover {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+html body .topbar::after {
+  display: none !important;
+}
+
+html body .topbar-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08) 35%, rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.28)) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+html body .panel,
+html body .repo-card,
+html body .tour-card,
+html body .scorecard-dialog,
+html body .static-banner {
+  background-color: rgba(8, 8, 8, 0.56) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03) 32%, rgba(255, 255, 255, 0.015) 62%, rgba(255, 255, 255, 0.07)) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+}
+
+html body .scan-form {
+  background-color: rgba(8, 8, 8, 0.38) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 40%, rgba(255, 255, 255, 0.08)) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) brightness(1.06) !important;
+  backdrop-filter: blur(16px) saturate(150%) brightness(1.06) !important;
+}
+
+html body .site-footer {
+  max-width: 1400px;
+  margin: 0 auto 1rem;
+  padding: 0.85rem 1.25rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(8, 8, 8, 0.56) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.088) 0%, rgba(255, 255, 255, 0.024) 50%, rgba(255, 255, 255, 0.056) 100%) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06), 0 24px 56px rgba(0, 0, 0, 0.62) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+  backdrop-filter: blur(18px) saturate(170%) !important;
+  text-align: center;
+}
+
+/* Gradient rim that follows each rounded glass edge. */
+html body .panel::before,
+html body .scan-form::before,
+html body .repo-card::before,
+html body .tour-card::before,
+html body .static-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08) 35%, rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.28)) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Pointer-tracked specular highlight on interactive glass. */
+html body .glass-interactive::after,
+html body .btn::after,
+html body .chip::after,
+html body .tab::after,
+html body .repo-card::after {
+  background-image: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05) 42%, transparent 70%) !important;
+}
+
+html body .scan-form::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04) 45%, transparent 72%) !important;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+
+html body .scan-form:is(:hover, :focus-within)::after {
+  opacity: 1;
+}
+
+/* Avoid nested backdrop-filter: children of a glass panel stay translucent. */
+html body .panel .repo-card,
+html body .panel .static-banner,
+html body .panel .tour-card,
+html body .panel .glass:not(.scorecard-dialog) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Inner surfaces stay translucent without a second backdrop-filter. */
+html body .detail,
+html body .table-wrap,
+html body .callout,
+html body .status-line:not(:empty),
+html body .graph-wrap,
+html body .stat-box,
+html body .size-group,
+html body .compare-card,
+html body .state-card,
+html body .patch-card,
+html body .trace-ticker-card,
+html body div.action-block,
+html body .hndl-stage,
+html body .hndl-timeline,
+html body .hndl-detail,
+html body .trace-graph,
+html body .trace-events {
+  background-color: rgba(8, 8, 8, 0.5) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* --------------------------------------------------------------------------
    Monochrome controls
    -------------------------------------------------------------------------- */
 
+html body .btn.btn-primary,
+html body a.btn.btn-primary,
 html body .btn-primary {
+  background: #f5f5f5 !important;
   background-color: #f5f5f5 !important;
-  background-image: none !important;
-  border-color: #f5f5f5 !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(228, 234, 244, 0.90)) !important;
+  border-color: rgba(255, 255, 255, 0.9) !important;
   color: #000000 !important;
+  text-shadow: none !important;
+  box-shadow: 0 8px 26px rgba(255, 214, 165, 0.18), inset 0 1px 0 #ffffff !important;
 }
 
+html body .btn.btn-primary:hover:not(:disabled),
+html body a.btn.btn-primary:hover,
 html body .btn-primary:hover:not(:disabled) {
+  background: #ffffff !important;
   background-color: #ffffff !important;
+  background-image: linear-gradient(180deg, #ffffff, rgba(240, 244, 250, 0.96)) !important;
   border-color: #ffffff !important;
   color: #000000 !important;
   filter: none !important;
+  box-shadow: 0 12px 32px rgba(255, 214, 165, 0.24), inset 0 1px 0 #ffffff !important;
+}
+
+html body .btn:not(.btn-primary),
+html body .chip,
+html body .tab,
+html body .meta-pill,
+html body .loopback-pill {
+  background-color: rgba(12, 12, 12, 0.58) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html body .badge {
+  background-color: rgba(12, 12, 12, 0.58) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 html body .btn:not(.btn-primary):hover:not(:disabled) {
   background-color: #171717 !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)) !important;
   border-color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 8px 20px rgba(0, 0, 0, 0.35) !important;
 }
 
-html body .btn-secondary:not([data-liquid-glass="refract"]):not([data-liquid-glass="frost"]) {
-  background-color: rgba(10, 10, 10, 0.75) !important;
+html body .btn-secondary {
+  background-color: rgba(12, 12, 12, 0.62) !important;
   color: var(--text-soft) !important;
 }
 
@@ -166,18 +347,20 @@ html body .select option {
 }
 
 html body #live-scan-url {
-  background-color: #000000 !important;
-  border-color: var(--border-strong) !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.86rem;
   color: var(--text) !important;
 }
 
 html body #live-scan-url::placeholder {
-  color: #6b6b6b !important;
+  color: rgba(255, 255, 255, 0.45) !important;
 }
 
 html body #live-scan-url:focus {
-  border-color: #ffffff !important;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 
 html body .chip {
@@ -198,6 +381,63 @@ html body .tab[aria-selected="true"] {
   border-bottom-color: #ffffff !important;
 }
 
+/* Single-row 5-tab bar */
+html body .topnav-tab {
+  color: var(--text-soft) !important;
+  text-decoration: none !important;
+}
+
+html body .topnav-tab:hover,
+html body .topnav-tab:focus-visible {
+  color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02)) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+html body .topnav-tab.is-active,
+html body .topnav-tab[aria-selected="true"] {
+  color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 14px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Pill links never show underlines. */
+html body a.btn,
+html body a.meta-pill,
+html body a.loopback-pill,
+html body .topnav a,
+html body .topnav-tab,
+html body .pill-list a {
+  text-decoration: none !important;
+}
+
+/* Empty status boxes take no space. */
+html body .status-line:empty,
+html body .audit-status:empty {
+  display: none !important;
+}
+
+/* Table numbers and cost columns never wrap mid-word. */
+html body table {
+  font-variant-numeric: tabular-nums;
+}
+
+html body td.mono,
+html body th.mono {
+  white-space: nowrap;
+  word-break: normal;
+}
+
+html body td.evidence-cell,
+html body .evidence-cell {
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+}
+
 /* --------------------------------------------------------------------------
    Monochrome status, badges, bars, and legends
    -------------------------------------------------------------------------- */
@@ -212,22 +452,30 @@ html body .badge-medium,
 html body .badge-low,
 html body .badge-idle,
 html body .badge-caught,
-html body .badge-missed {
+html body .badge-missed,
+html body .badge-info {
   background-color: rgba(255, 255, 255, 0.06) !important;
   color: #e5e5e5 !important;
   border-color: rgba(255, 255, 255, 0.22) !important;
 }
 
 html body .badge-ready {
-  color: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.5) !important;
+  color: #6ee7b7 !important;
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(110, 231, 183, 0.32) !important;
 }
 
 html body .badge-blocked,
-html body .badge-critical,
+html body .badge-critical {
+  color: #fda4af !important;
+  background-color: rgba(244, 63, 94, 0.14) !important;
+  border-color: rgba(253, 164, 175, 0.32) !important;
+}
+
 html body .badge-caught {
-  color: #bdbdbd !important;
-  border-color: rgba(255, 255, 255, 0.3) !important;
+  color: #6ee7b7 !important;
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(110, 231, 183, 0.32) !important;
 }
 
 html body .status-line.is-busy,
@@ -266,7 +514,7 @@ html body .legend-dot--ready {
 }
 
 html body .leaderboard-row:hover {
-  background-color: rgba(255, 255, 255, 0.04) !important;
+  background-color: rgba(255, 255, 255, 0.055) !important;
 }
 
 html body .leaderboard-table th {
@@ -337,4 +585,537 @@ html body .grad {
   -webkit-background-clip: border-box !important;
   background-clip: border-box !important;
   color: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   Demo-inspired floating glass command center
+   Centered hero with a glass pill badge, 4 glass stat cards, rounded-3xl
+   panels with divided headers, emerald/rose status pills, and a warm-shadow
+   primary button.
+   -------------------------------------------------------------------------- */
+
+html body .brand {
+  gap: 0.55rem;
+}
+
+html body .logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.065) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+html body .brand-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #fcd34d;
+  box-shadow: 0 0 12px rgba(255, 180, 95, 0.95);
+  flex: 0 0 auto;
+}
+
+html body .brand-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: fit-content;
+  margin-top: 0.15rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+html body .sarvam-logo {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  opacity: 0.9;
+}
+
+html body .topnav-tab {
+  border-radius: 12px;
+}
+
+html body .hero {
+  text-align: center;
+  max-width: none;
+  margin: 0 auto;
+  padding: 3.5rem 0 2.5rem;
+}
+
+html body #live-scan-result {
+  text-align: left;
+}
+
+html body .hero-eyebrow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  background-color: rgba(255, 255, 255, 0.065) !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  text-transform: none;
+  white-space: normal;
+}
+
+html body .hero-eyebrow::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+  flex: 0 0 auto;
+}
+
+html body .hero h1 {
+  margin: 1.1rem auto 0.85rem;
+  max-width: 22ch;
+  font-size: clamp(2.1rem, 4.6vw, 3.5rem);
+  font-weight: 650;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+}
+
+html body .hero-sub {
+  margin: 0 auto 1.6rem;
+  max-width: 62ch;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.98rem;
+  line-height: 1.6;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.85);
+}
+
+html body .hero-actions {
+  justify-content: center;
+}
+
+html body .scan-form {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0.4rem;
+  border-radius: 18px;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+html body .scan-form:focus-within {
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+html body .scan-input-wrap {
+  flex: 1 1 420px;
+  gap: 0;
+}
+
+html body .scan-form .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+html body .scan-button {
+  padding: 0.7rem 1.25rem;
+  font-size: 0.86rem;
+  border-radius: 12px;
+}
+
+html body .chip-row {
+  justify-content: center;
+}
+
+html body .scan-note,
+html body .hero .status-line {
+  text-align: center;
+}
+
+html body .hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 2rem auto 0;
+  max-width: 980px;
+  text-align: left;
+}
+
+html body .hero-stat {
+  position: relative;
+  padding: 1rem 1.05rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(8, 8, 8, 0.56) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.088) 0%, rgba(255, 255, 255, 0.024) 50%, rgba(255, 255, 255, 0.056) 100%) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 0 rgba(255, 255, 255, 0.06), 0 24px 56px rgba(0, 0, 0, 0.62) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: border-color 180ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html body .hero-stat:hover {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  transform: translateY(-2px);
+}
+
+html body .hero-stat-label {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+html body .hero-stat-value {
+  margin-top: 0.2rem;
+  color: #ffffff;
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+html body .hero-stat-value--ready {
+  color: #6ee7b7;
+}
+
+html body .hero-stat-sub {
+  margin-top: 0.2rem;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 0.72rem;
+}
+
+html body .panel,
+html body .tour-card,
+html body .scorecard-dialog {
+  border-radius: 24px;
+}
+
+html body .repo-card,
+html body .static-banner {
+  border-radius: 18px;
+}
+
+html body .panel-head {
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+html body .panel-head h2 {
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+html body .section-head {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+html body .detail,
+html body .table-wrap,
+html body .graph-wrap,
+html body .stat-box,
+html body .size-group,
+html body .compare-card,
+html body .state-card,
+html body .patch-card,
+html body .trace-ticker-card,
+html body div.action-block,
+html body .hndl-stage,
+html body .hndl-timeline,
+html body .hndl-detail,
+html body .trace-graph,
+html body .trace-events,
+html body .diff-viewer,
+html body .intel-card,
+html body .copilot-reply,
+html body .copilot-ledger,
+html body .watcher-events {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background-color: rgba(0, 0, 0, 0.5) !important;
+}
+
+html body .stat-box {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)) !important;
+}
+
+html body .stat-box .label {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+html body .stat-box .value {
+  font-family: var(--mono);
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+html body .stat-box .stat-label,
+html body .stat-box .stat-value {
+  display: block;
+}
+
+html body .stat-box .stat-label {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+
+html body .stat-box .stat-value {
+  margin-top: 0.2rem;
+  font-family: var(--mono);
+  font-size: 1.35rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+html body table th {
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: 500;
+  border-bottom-color: rgba(255, 255, 255, 0.10);
+}
+
+html body table td {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+html body tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.055);
+}
+
+html body .leaderboard-row[data-decision="READY"] td:first-child {
+  box-shadow: inset 3px 0 0 #6ee7b7 !important;
+}
+
+html body .leaderboard-row[data-decision="BLOCKED"] td:first-child {
+  box-shadow: inset 3px 0 0 #fda4af !important;
+}
+
+@keyframes qw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html body .topbar-inner,
+html body main {
+  animation: qw-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@media (max-width: 900px) {
+  html body .topbar {
+    position: static;
+    padding: 0 0.75rem;
+  }
+
+  html body .topbar-inner {
+    padding: 0.5rem 0.75rem;
+    border-radius: 16px;
+  }
+
+  html body .hero {
+    padding: 2.25rem 0 1.75rem;
+  }
+
+  html body .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  html body .scan-form {
+    align-items: stretch;
+  }
+
+  html body .scan-input-wrap {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  html body .hero-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .topbar-inner,
+  html body main {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Glass off, reduced transparency, and forced colors
+   -------------------------------------------------------------------------- */
+
+html[data-glass="off"] body .topbar-inner,
+html[data-glass="off"] body .panel,
+html[data-glass="off"] body .scan-form,
+html[data-glass="off"] body .repo-card,
+html[data-glass="off"] body .tour-card,
+html[data-glass="off"] body .scorecard-dialog,
+html[data-glass="off"] body .static-banner,
+html[data-glass="off"] body .site-footer,
+html[data-glass="off"] body .hero-eyebrow,
+html[data-glass="off"] body .hero-stat,
+html[data-glass="off"] body .brand-sub {
+  background-image: none !important;
+  background-color: rgba(8, 8, 8, 0.96) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-glass="off"] body .topbar-inner::before,
+html[data-glass="off"] body .panel::before,
+html[data-glass="off"] body .scan-form::before,
+html[data-glass="off"] body .repo-card::before,
+html[data-glass="off"] body .tour-card::before,
+html[data-glass="off"] body .static-banner::before,
+html[data-glass="off"] body .topbar::after,
+html[data-glass="off"] body .scan-form::after,
+html[data-glass="off"] body .repo-card::after,
+html[data-glass="off"] body .glass-interactive::after,
+html[data-glass="off"] body .btn::after,
+html[data-glass="off"] body .chip::after,
+html[data-glass="off"] body .tab::after {
+  display: none !important;
+}
+
+html[data-glass="off"] body .btn:not(.btn-primary),
+html[data-glass="off"] body .chip,
+html[data-glass="off"] body .tab,
+html[data-glass="off"] body .meta-pill,
+html[data-glass="off"] body .loopback-pill,
+html[data-glass="off"] body .badge,
+html[data-glass="off"] body .topnav-tab,
+html[data-glass="off"] body .topnav-tab.is-active,
+html[data-glass="off"] body .topnav-tab[aria-selected="true"] {
+  background-color: rgba(12, 12, 12, 0.96) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html body .topbar-inner,
+  html body .panel,
+  html body .scan-form,
+  html body .repo-card,
+  html body .tour-card,
+  html body .scorecard-dialog,
+  html body .static-banner,
+  html body .site-footer,
+  html body .hero-eyebrow,
+  html body .hero-stat,
+  html body .brand-sub {
+    background-image: none !important;
+    background-color: rgba(8, 8, 8, 0.96) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  html body .topbar-inner::before,
+  html body .panel::before,
+  html body .scan-form::before,
+  html body .repo-card::before,
+  html body .tour-card::before,
+  html body .static-banner::before,
+  html body .topbar::after,
+  html body .scan-form::after,
+  html body .repo-card::after,
+  html body .glass-interactive::after,
+  html body .btn::after,
+  html body .chip::after,
+  html body .tab::after {
+    display: none !important;
+  }
+
+  html body .btn:not(.btn-primary),
+  html body .chip,
+  html body .tab,
+  html body .meta-pill,
+  html body .loopback-pill,
+  html body .badge,
+  html body .topnav-tab,
+  html body .topnav-tab.is-active,
+  html body .topnav-tab[aria-selected="true"] {
+    background-color: rgba(12, 12, 12, 0.96) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  html body .topbar-inner,
+  html body .panel,
+  html body .scan-form,
+  html body .repo-card,
+  html body .tour-card,
+  html body .scorecard-dialog,
+  html body .static-banner,
+  html body .site-footer,
+  html body .hero-eyebrow,
+  html body .hero-stat,
+  html body .brand-sub {
+    background: Canvas !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border: 1px solid CanvasText !important;
+    box-shadow: none !important;
+  }
+
+  html body .topbar-inner::before,
+  html body .panel::before,
+  html body .scan-form::before,
+  html body .repo-card::before,
+  html body .tour-card::before,
+  html body .static-banner::before,
+  html body .topbar::after,
+  html body .scan-form::after,
+  html body .repo-card::after,
+  html body .glass-interactive::after,
+  html body .btn::after,
+  html body .chip::after,
+  html body .tab::after {
+    display: none !important;
+  }
 }

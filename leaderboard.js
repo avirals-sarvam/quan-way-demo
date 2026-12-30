@@ -691,7 +691,7 @@
     const list = document.getElementById("leaderboard-list");
     if (!root && !list) return;
     wireDialog();
-    load();
+    (window.QuanWayWhenVisible || function (v, fn) { fn(); })("leaderboard", load);
   }
 
   if (document.readyState === "loading") {

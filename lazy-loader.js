@@ -1,6 +1,6 @@
-/* Quan Way - Lazy module loader.
-   Loads below-the-fold feature modules when their section approaches the
-   viewport. Works in local and static-export modes. */
+/* Quan Way - Eager module loader.
+   Loads every view module on DOMContentLoaded so switching tabs never shows a
+   blank section. Works in local and static-export modes. */
 (function () {
   "use strict";
 
@@ -8,12 +8,14 @@
   var modules = [
     { selector: "#leaderboard", src: "leaderboard.js" },
     { selector: "#hndl", src: "hndl.js" },
+    { selector: "#copilot", src: "copilot.js" },
+    { selector: "#watcher", src: "watcher.js" },
+    { selector: "#intelligence", src: "intelligence.js" },
     { selector: "#agent-trace", src: "trace.js" },
     { selector: "#patches", src: "patches.js" },
     { selector: "#github-action", src: "action.js" }
   ];
   var loaded = {};
-  var observer = null;
 
   function load(entry) {
     if (!entry || loaded[entry.src]) return;
@@ -26,24 +28,7 @@
   }
 
   function init() {
-    if (typeof IntersectionObserver !== "function") {
-      for (var i = 0; i < modules.length; i++) load(modules[i]);
-      return;
-    }
-    observer = new IntersectionObserver(function (entries) {
-      for (var i = 0; i < entries.length; i++) {
-        if (!entries[i].isIntersecting) continue;
-        var target = entries[i].target;
-        load(target._lazyModule);
-        observer.unobserve(target);
-      }
-    }, { rootMargin: "400px 0px" });
-    for (var j = 0; j < modules.length; j++) {
-      var el = document.querySelector(modules[j].selector);
-      if (!el) continue;
-      el._lazyModule = modules[j];
-      observer.observe(el);
-    }
+    for (var i = 0; i < modules.length; i++) load(modules[i]);
   }
 
   if (document.readyState === "loading") {

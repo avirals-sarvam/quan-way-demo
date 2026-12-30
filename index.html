@@ -4,27 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#050505">
   <title>Quan Way - India Stack Quantum Readiness Leaderboard</title>
-  <meta name="description" content="Quan Way: post-quantum release readiness for India Stack and public OSS. A 20+ repo leaderboard, shareable SVG scorecards, Harvest-Now-Decrypt-Later visualizer, live Sarvam Code agent trace with INR vs US-agent cost ticker, migration patches, and a drop-in GitHub Action.">
+  <meta name="description" content="Quan Way: post-quantum release readiness for India Stack and public OSS. A 52-repo leaderboard, shareable SVG scorecards, Harvest-Now-Decrypt-Later visualizer, live Sarvam Code agent trace with INR vs US-agent cost ticker, migration patches, and a drop-in GitHub Action.">
   <meta property="og:title" content="Quan Way - India Stack Quantum Readiness Leaderboard">
-  <meta property="og:description" content="29 public repos scanned for legacy asymmetric crypto and CVEs. READY/BLOCKED with named blockers, shareable scorecards, HNDL visualizer, and a live agent cost ticker.">
+  <meta property="og:description" content="52 public repos catalogued, 29 scanned for legacy asymmetric crypto and CVEs. READY/BLOCKED with named blockers, shareable scorecards, HNDL visualizer, and a live agent cost ticker.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://avirals-sarvam.github.io/quan-way-demo/scorecards/leaderboard.svg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Quan Way - India Stack Quantum Readiness Leaderboard">
-  <meta name="twitter:description" content="29 public repos scanned for legacy asymmetric crypto and CVEs. READY/BLOCKED with named blockers, shareable scorecards, HNDL visualizer, and a live agent cost ticker.">
+  <meta name="twitter:description" content="52 public repos catalogued, 29 scanned for legacy asymmetric crypto and CVEs. READY/BLOCKED with named blockers, shareable scorecards, HNDL visualizer, and a live agent cost ticker.">
   <meta name="twitter:image" content="https://avirals-sarvam.github.io/quan-way-demo/scorecards/leaderboard.svg">
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="copilot.css">
   <link rel="stylesheet" href="liquid-glass.css">
-  <link rel="stylesheet" href="liquid-glass-engine.css">
   <link rel="stylesheet" href="black-theme.css">
   <script src="static-mode.js" defer></script>
   <script src="api-shim.js" defer></script>
   <script src="glass.js" defer></script>
-  <script src="liquid-glass.js" defer></script>
-  <script src="quantum-bg.js" defer></script>
+  <script src="blackhole-bg.js" defer></script>
   <script src="lazy-loader.js" defer></script>
   <script src="tour.js" defer></script>
   <script src="app.js" defer></script>
@@ -32,42 +32,34 @@
   <meta property="og:url" content="https://avirals-sarvam.github.io/quan-way-demo/">
 </head>
 <body>
-  <canvas id="quantum-bg" aria-hidden="true"></canvas>
+  <div id="blackhole-bg" aria-hidden="true">
+    <canvas id="blackhole-webgl"></canvas>
+    <canvas id="blackhole-particles"></canvas>
+  </div>
   <a class="skip-link" href="#main">Skip to main content</a>
-
-  <svg width="0" height="0" aria-hidden="true" class="svg-defs" focusable="false">
-    <defs>
-      <filter id="liquid-lens" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.008" numOctaves="2" seed="7" result="noise"></feTurbulence>
-        <feGaussianBlur in="noise" stdDeviation="2" result="soft"></feGaussianBlur>
-        <feDisplacementMap in="SourceGraphic" in2="soft" scale="48" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
-      </filter>
-    </defs>
-  </svg>
 
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#main" aria-label="Quan Way Command Center">
-        <img class="logo" src="logo.svg" alt="Quan Way logo" width="38" height="38">
+        <img class="logo" src="logo.svg" alt="Quan Way logo" width="34" height="34">
+        <span class="brand-dot" aria-hidden="true"></span>
         <span class="brand-text">
           <span class="brand-name">Quan Way</span>
-          <span class="brand-sub">Command Center</span>
+          <span class="brand-sub"><img class="sarvam-logo" src="sarvam-logo.svg" alt="Sarvam logo" width="14" height="14">Powered by Sarvam Code</span>
         </span>
       </a>
-      <nav class="topnav" aria-label="Sections">
-        <a href="#live-scan">Live Scan</a>
-        <a href="#leaderboard">Leaderboard</a>
-        <a href="#hndl">HNDL</a>
-        <a href="#agent-trace">Agent Trace</a>
-        <a href="#pq-lab">PQ Lab</a>
-        <a href="#policy-lab">Policy Lab</a>
-        <a href="#github-action">Action</a>
-        <a href="#evidence">Evidence</a>
-        <a href="#limits">Limits</a>
+      <nav class="topnav" role="tablist" aria-label="Dashboard views">
+        <button type="button" class="topnav-tab is-active" role="tab" data-view="scan" aria-selected="true" aria-controls="live-scan" tabindex="0">Scan</button>
+        <button type="button" class="topnav-tab" role="tab" data-view="leaderboard" aria-selected="false" aria-controls="leaderboard" tabindex="-1">Leaderboard</button>
+        <button type="button" class="topnav-tab" role="tab" data-view="labs" aria-selected="false" aria-controls="pq-lab" tabindex="-1">Labs</button>
+        <button type="button" class="topnav-tab" role="tab" data-view="copilot" aria-selected="false" aria-controls="copilot" tabindex="-1">Copilot</button>
+        <button type="button" class="topnav-tab" role="tab" data-view="evidence" aria-selected="false" aria-controls="agent-trace" tabindex="-1">Evidence</button>
       </nav>
       <div class="topbar-actions">
+        <button id="topbar-mic" class="btn btn-secondary glass glass-interactive topbar-btn" type="button" aria-pressed="false" aria-label="Start voice copilot">Mic</button>
         <button class="btn btn-secondary glass glass-interactive topbar-btn" type="button" data-tour-start aria-label="Start the 60-second guided tour">60s tour</button>
         <button id="glass-toggle" class="btn btn-secondary glass glass-interactive topbar-btn" type="button" aria-pressed="true" aria-label="Toggle liquid glass">Glass: on</button>
+        <button id="blackhole-replay" class="btn btn-secondary glass glass-interactive topbar-btn" type="button" aria-label="Replay the black hole collapse">Replay collapse</button>
         <span class="loopback-pill" title="Quan Way serves only local artifacts on 127.0.0.1">loopback only</span>
       </div>
     </div>
@@ -76,17 +68,17 @@
   <main id="main">
     <div class="scroll-sentinel" aria-hidden="true"></div>
 
-    <section id="live-scan" class="hero" aria-labelledby="hero-title">
-      <p class="hero-eyebrow">Post-quantum release readiness</p>
-      <h1 id="hero-title">Scan any public repo for <span class="grad">post-quantum release readiness</span>.</h1>
-      <p class="hero-sub">Clone read-only, scan crypto usage, map the blast radius, and get a binary READY or BLOCKED decision with named blockers. The score is only a sort key.</p>
+    <section id="live-scan" class="hero" data-view="scan" aria-labelledby="hero-title">
+      <p class="hero-eyebrow">52 India Stack repos · 29 scanned · Quint 1,536 states verified · Real Go ML-DSA-65</p>
+      <h1 id="hero-title">Post-quantum readiness, <span class="grad">proven before release</span>.</h1>
+      <p class="hero-sub">Scan any public repo read-only, map the crypto blast radius, and get a binary READY or BLOCKED decision with named blockers. Built end-to-end with Sarvam Code.</p>
 
       <div class="hero-actions">
         <button id="tour-start" class="btn btn-primary glass glass-interactive" type="button" data-tour-start>Take the 60-second tour</button>
         <a class="btn btn-secondary glass glass-interactive" href="#leaderboard">View the leaderboard</a>
       </div>
 
-      <form id="live-scan-form" class="scan-form glass glass-refract" novalidate>
+      <form id="live-scan-form" class="scan-form glass" novalidate>
         <div class="scan-input-wrap">
           <label class="field-label" for="live-scan-url">Public GitHub repository</label>
           <input id="live-scan-url" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/repo" aria-describedby="live-scan-note">
@@ -105,6 +97,29 @@
       <p class="scan-note" id="live-scan-note">Read-only: clones into a temporary directory, never executes repository code, never modifies the repository.</p>
       <p id="live-scan-status" class="status-line" role="status" aria-live="polite"></p>
 
+      <section id="hero-stats" class="hero-stats" aria-label="Key metrics">
+        <div class="hero-stat">
+          <div class="hero-stat-label">Indexed repos</div>
+          <div class="hero-stat-value" id="hero-stat-repos">52</div>
+          <div class="hero-stat-sub">India Stack &amp; OSS</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-label">Real Go migrations</div>
+          <div class="hero-stat-value hero-stat-value--ready" id="hero-stat-migrations">2 / 2</div>
+          <div class="hero-stat-sub">ML-DSA-65 + ML-KEM</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-label">Quint proof states</div>
+          <div class="hero-stat-value" id="hero-stat-quint">1,536</div>
+          <div class="hero-stat-sub">9 invariants · 0 flaws</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-label">Sarvam cache hit</div>
+          <div class="hero-stat-value" id="hero-stat-cache">96.1%</div>
+          <div class="hero-stat-sub" id="hero-stat-cache-sub">414.2M session tokens</div>
+        </div>
+      </section>
+
       <div id="live-scan-result" class="scan-result" hidden>
         <div id="live-scan-summary"></div>
         <div class="graph-block">
@@ -115,7 +130,7 @@
       </div>
     </section>
 
-    <section id="leaderboard" class="panel" aria-labelledby="leaderboard-title">
+    <section id="leaderboard" class="panel" data-view="leaderboard" hidden aria-labelledby="leaderboard-title">
       <div class="panel-head">
         <div>
           <h2 id="leaderboard-title">India Stack Quantum Readiness Leaderboard</h2>
@@ -138,7 +153,7 @@
       </dialog>
     </section>
 
-    <section id="hndl" class="panel" aria-labelledby="hndl-title">
+    <section id="hndl" class="panel" data-view="leaderboard" hidden aria-labelledby="hndl-title">
       <div class="panel-head">
         <div>
           <h2 id="hndl-title">Harvest Now, Decrypt Later</h2>
@@ -164,7 +179,7 @@
       <p id="hndl-disclaimer" class="muted small"></p>
     </section>
 
-    <section id="repositories" class="panel" aria-labelledby="repos-title">
+    <section id="repositories" class="panel" data-view="scan" aria-labelledby="repos-title">
       <span id="overview" class="anchor-target" aria-hidden="true"></span>
       <div class="panel-head">
         <div>
@@ -181,7 +196,7 @@
       <div id="repo-detail" class="detail" hidden></div>
     </section>
 
-    <section id="pq-lab" class="panel" aria-labelledby="pq-title">
+    <section id="pq-lab" class="panel" data-view="labs" hidden aria-labelledby="pq-title">
       <div class="panel-head">
         <div>
           <h2 id="pq-title">Post-quantum lab</h2>
@@ -189,7 +204,7 @@
         </div>
         <div class="panel-actions">
           <span id="pq-meta" class="meta-pill"></span>
-          <button id="pq-rerun" class="btn btn-secondary glass glass-interactive" type="button">Re-run benchmark</button>
+          <button id="pq-rerun" class="btn btn-secondary glass glass-interactive" type="button">Run benchmark</button>
         </div>
       </div>
       <p id="pq-status" class="status-line" role="status" aria-live="polite"></p>
@@ -217,7 +232,7 @@
       <div id="pq-diff-more" class="diff-more"></div>
     </section>
 
-    <section id="policy-lab" class="panel" aria-labelledby="policy-title">
+    <section id="policy-lab" class="panel" data-view="labs" hidden aria-labelledby="policy-title">
       <div class="panel-head">
         <div>
           <h2 id="policy-title">Sabotage the policy, watch Quint catch it</h2>
@@ -233,7 +248,73 @@
       <div id="sabotage-result" class="sabotage-result" aria-live="polite"></div>
     </section>
 
-    <section id="agent-trace" class="panel" aria-labelledby="trace-title">
+    <section id="copilot" class="panel" data-view="copilot" hidden aria-labelledby="copilot-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="copilot-title">Voice-and-text security copilot</h2>
+          <p class="muted">Sarvam Saaras v4 speech-to-text with Hinglish and crypto keyword boosting, Bulbul v4 Flash speech, and a free browser speech fallback. Every command is redacted and policy-gated.</p>
+        </div>
+        <div class="panel-actions">
+          <span id="copilot-models" class="meta-pill"></span>
+          <span id="copilot-mode" class="meta-pill"></span>
+        </div>
+      </div>
+      <p id="copilot-status" class="status-line" role="status" aria-live="polite"></p>
+      <form id="copilot-form" class="copilot-form glass" novalidate>
+        <label class="field-label" for="copilot-input">Ask the copilot</label>
+        <input id="copilot-input" name="text" type="text" autocomplete="off" spellcheck="false" placeholder="Try: cbom, cost comparison, scan jiwer, watch start quanway" aria-describedby="copilot-note">
+        <div class="copilot-actions">
+          <button id="copilot-send" class="btn btn-primary glass glass-interactive" type="submit">Ask</button>
+          <button id="copilot-mic" class="btn btn-secondary glass glass-interactive" type="button" aria-pressed="false">Speak</button>
+          <button id="copilot-speak" class="btn btn-secondary glass glass-interactive" type="button">Read reply</button>
+        </div>
+      </form>
+      <p id="copilot-note" class="muted small">Read-only commands run immediately. Scan actions ask for confirmation. Secrets and PII are redacted before anything is sent or shown.</p>
+      <div id="copilot-reply" class="copilot-reply" aria-live="polite"></div>
+      <div id="copilot-confirm-row" class="copilot-confirm" hidden>
+        <button id="copilot-confirm" class="btn btn-primary glass glass-interactive" type="button">Confirm scan</button>
+        <button id="copilot-cancel" class="btn btn-secondary glass glass-interactive" type="button">Cancel</button>
+      </div>
+      <div id="copilot-ledger" class="copilot-ledger"></div>
+    </section>
+
+    <section id="watcher" class="panel" data-view="copilot" hidden aria-labelledby="watcher-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="watcher-title">Live local code watcher</h2>
+          <p class="muted">Watches a workspace-relative directory, scans changed files with the offline crypto scanner, and streams redacted findings. Never executes repository code.</p>
+        </div>
+        <div class="panel-actions">
+          <span id="watcher-state" class="meta-pill"></span>
+          <button id="watcher-start" class="btn btn-secondary glass glass-interactive" type="button">Start watcher</button>
+          <button id="watcher-stop" class="btn btn-secondary glass glass-interactive" type="button">Stop</button>
+        </div>
+      </div>
+      <p id="watcher-status" class="status-line" role="status" aria-live="polite"></p>
+      <div class="watcher-controls">
+        <label class="field-label" for="watcher-target">Workspace-relative directory</label>
+        <input id="watcher-target" type="text" value="quanway" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="watcher-summary" class="stat-grid"></div>
+      <div id="watcher-events" class="watcher-events" aria-label="Watcher events"></div>
+    </section>
+
+    <section id="intelligence" class="panel" data-view="copilot" hidden aria-labelledby="intelligence-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="intelligence-title">Cost, CBOM, and prompt-injection red team</h2>
+          <p class="muted">Honest named-model cost comparison, CycloneDX 1.6 cryptographic bill of materials, and a red-team suite proving the scoped permission profiles hold.</p>
+        </div>
+      </div>
+      <p id="intelligence-status" class="status-line" role="status" aria-live="polite"></p>
+      <div class="intel-grid">
+        <div id="cost-compare" class="intel-card"></div>
+        <div id="cbom" class="intel-card"></div>
+        <div id="redteam" class="intel-card"></div>
+      </div>
+    </section>
+
+    <section id="agent-trace" class="panel" data-view="evidence" hidden aria-labelledby="trace-title">
       <div class="panel-head">
         <div>
           <h2 id="trace-title">Live Sarvam Code agent graph and cost ticker</h2>
@@ -259,7 +340,7 @@
       </div>
     </section>
 
-    <section id="patches" class="panel" aria-labelledby="patches-title">
+    <section id="patches" class="panel" data-view="evidence" hidden aria-labelledby="patches-title">
       <div class="panel-head">
         <div>
           <h2 id="patches-title">One-click migration patches</h2>
@@ -270,7 +351,7 @@
       <div id="patches-list" class="patches-list"></div>
     </section>
 
-    <section id="github-action" class="panel" aria-labelledby="action-title">
+    <section id="github-action" class="panel" data-view="evidence" hidden aria-labelledby="action-title">
       <div class="panel-head">
         <div>
           <h2 id="action-title">Drop-in GitHub Action</h2>
@@ -287,7 +368,7 @@
       <div id="action-content" class="action-block"></div>
     </section>
 
-    <section id="evidence" class="evidence-group" aria-labelledby="evidence-title">
+    <section id="evidence" class="evidence-group" data-view="evidence" hidden aria-labelledby="evidence-title">
       <div class="section-head">
         <h2 id="evidence-title">Evidence</h2>
         <p class="muted">Real artifacts from the scanner, formal model, workflow compiler, migrations, receipts, and catalog.</p>
@@ -359,7 +440,7 @@
       </section>
     </section>
 
-    <section id="limits" class="panel" aria-labelledby="limits-title">
+    <section id="limits" class="panel" data-view="evidence" hidden aria-labelledby="limits-title">
       <div class="panel-head">
         <div>
           <h2 id="limits-title">Scope and limits</h2>

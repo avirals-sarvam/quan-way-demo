@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="ONDC Reference Implementations post-quantum release readiness scorecard: BLOCKED, score 60">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="ONDC Reference Implementations post-quantum release readiness scorecard: BLOCKED, score 54">
   <title>ONDC Reference Implementations - BLOCKED - Quan Way</title>
   <desc>Quan Way - Post-Quantum Release Readiness. READY/BLOCKED is binary; score is a sort key.</desc>
   <rect width="1200" height="630" fill="#000000"/>
@@ -13,17 +13,17 @@
   <rect x="900" y="92" width="236" height="56" rx="28" fill="#9a9a9a" fill-opacity="0.14" stroke="#9a9a9a" stroke-width="2"/>
   <text x="1018" y="129" fill="#9a9a9a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="800" text-anchor="middle">BLOCKED</text>
   <text x="64" y="236" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2">SCORE</text>
-  <text x="64" y="330" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="96" font-weight="800">60</text>
+  <text x="64" y="330" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="96" font-weight="800">54</text>
   <text x="64" y="366" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="18">out of 100</text>
   <rect x="420" y="216" width="220" height="140" rx="16" fill="#0a0a0a" stroke="#262626" stroke-width="1.5"/>
   <text x="444" y="256" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">BLOCKERS</text>
-  <text x="444" y="326" fill="#9a9a9a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800">85</text>
+  <text x="444" y="326" fill="#9a9a9a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800">87</text>
   <rect x="660" y="216" width="220" height="140" rx="16" fill="#0a0a0a" stroke="#262626" stroke-width="1.5"/>
   <text x="684" y="256" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">FINDINGS</text>
-  <text x="684" y="326" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800">94</text>
+  <text x="684" y="326" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800">95</text>
   <rect x="900" y="216" width="220" height="140" rx="16" fill="#0a0a0a" stroke="#262626" stroke-width="1.5"/>
   <text x="924" y="256" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">OPEN BLOCKING</text>
-  <text x="924" y="326" fill="#9a9a9a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800">84</text>
+  <text x="924" y="326" fill="#9a9a9a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800">85</text>
   <text x="64" y="414" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2">CRYPTO FAMILIES</text>
   <text x="64" y="446" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20">Dependency CVE, Ed25519/EdDSA, Hardcoded secrets, Weak symmetric, X25519/DH</text>
   <text x="64" y="516" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">COMMIT</text>

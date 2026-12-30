@@ -1664,6 +1664,8 @@
       chart.appendChild(el("p", "muted", text));
     }
     if (meta) meta.textContent = "";
+    const rerun = document.getElementById("pq-rerun");
+    if (rerun) rerun.textContent = "Run benchmark";
   }
 
   function renderPqDemo(payload) {
@@ -1679,13 +1681,26 @@
     renderPqKem(document.getElementById("pq-kem"), payload.kem);
     renderPqSizeChart(document.getElementById("pq-size-chart"), payload.signatures, payload.kem);
 
+    const rerun = document.getElementById("pq-rerun");
+    if (rerun) rerun.textContent = payload.cached ? "Re-run benchmark" : "Run benchmark";
+
     if (meta) {
       const parts = [];
       if (payload.go_version) parts.push("Go " + payload.go_version);
       if (payload.platform) parts.push(payload.platform);
       if (typeof payload.iterations === "number") parts.push(fmtNum(payload.iterations) + " iterations");
       if (typeof payload.duration_ms === "number") parts.push(fmtDuration(payload.duration_ms));
+      parts.push(payload.cached ? "cached" : "live");
       meta.textContent = parts.join(" \u00B7 ");
+    }
+
+    if (payload.cached) {
+      setStatus(
+        status,
+        "Cached live Go benchmark" + (payload.cached_at ? " from " + payload.cached_at : "") + ". Click Re-run benchmark to measure again.",
+        "ok"
+      );
+      return;
     }
 
     const summary = [];
@@ -1702,6 +1717,29 @@
 
   function loadPqDemo() {
     if (pqInProgress) return Promise.resolve();
+    const status = document.getElementById("pq-status");
+    setStatus(status, "Loading cached Go post-quantum benchmark...", "busy");
+    return fetchJson("/api/demo/pq")
+      .then(function (payload) {
+        if (payload && payload.needs_run) {
+          pqData = null;
+          const message = payload.message || "No cached benchmark yet. Click Run benchmark to measure live.";
+          renderPqUnavailable(message);
+          setStatus(status, message, "warn");
+          return;
+        }
+        pqData = payload;
+        renderPqDemo(payload);
+      })
+      .catch(function (err) {
+        pqData = null;
+        renderPqUnavailable("Post-quantum benchmark failed: " + err.message);
+        setStatus(status, "PQ benchmark failed: " + err.message, "error");
+      });
+  }
+
+  function runPqBenchmark() {
+    if (pqInProgress) return Promise.resolve();
     pqInProgress = true;
     const status = document.getElementById("pq-status");
     const rerun = document.getElementById("pq-rerun");
@@ -1710,8 +1748,12 @@
       rerun.classList.add("is-busy");
       rerun.setAttribute("aria-busy", "true");
     }
-    setStatus(status, "Running live Go post-quantum benchmark...", "busy");
-    return fetchJson("/api/demo/pq")
+    setStatus(status, "Running live Go post-quantum benchmark on demand...", "busy");
+    return fetchJson("/api/demo/pq", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    })
       .then(function (payload) {
         pqData = payload;
         renderPqDemo(payload);
@@ -1939,6 +1981,9 @@
       .then(function (payload) {
         migrationDiffs = payload;
         renderMigrationDiffs(payload);
+        if (payload && Array.isArray(payload.migrations)) {
+          updateHeroStats({ migrations: payload.migrations.length });
+        }
       })
       .catch(function (err) {
         migrationDiffs = null;
@@ -2353,6 +2398,113 @@
     });
   }
 
+  const VIEW_NAMES = ["scan", "leaderboard", "labs", "copilot", "evidence"];
+  let activeViewName = "scan";
+  const viewReadyCallbacks = {};
+
+  // Render a hidden view only when it is first shown. Data can still be
+  // fetched eagerly; this keeps the initial DOM small and the first paint fast.
+  function whenVisible(view, fn) {
+    if (typeof fn !== "function") return;
+    if (view === activeViewName) {
+      fn();
+      return;
+    }
+    if (!viewReadyCallbacks[view]) viewReadyCallbacks[view] = [];
+    viewReadyCallbacks[view].push(fn);
+  }
+
+  function flushVisible(view) {
+    const list = viewReadyCallbacks[view];
+    if (!list) return;
+    viewReadyCallbacks[view] = null;
+    for (let i = 0; i < list.length; i++) {
+      try {
+        list[i]();
+      } catch (err) {
+        /* keep the other views working */
+      }
+    }
+  }
+
+  window.QuanWayWhenVisible = whenVisible;
+
+  function viewForHash(hash) {
+    const id = (hash || "").replace(/^#/, "");
+    if (!id) return null;
+    if (VIEW_NAMES.indexOf(id) !== -1) return id;
+    const section = document.getElementById(id);
+    return section ? section.getAttribute("data-view") : null;
+  }
+
+  function activateView(view, options) {
+    const opts = options || {};
+    activeViewName = view;
+    const tabs = document.querySelectorAll(".topnav-tab[data-view]");
+    for (const tab of tabs) {
+      const active = tab.getAttribute("data-view") === view;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.tabIndex = active ? 0 : -1;
+    }
+    const sections = document.querySelectorAll("main [data-view]");
+    for (const section of sections) {
+      section.hidden = section.getAttribute("data-view") !== view;
+    }
+    flushVisible(view);
+    if (opts.scroll) {
+      const target = opts.target ? document.getElementById(opts.target) : null;
+      const first = target || document.querySelector('main [data-view="' + view + '"]');
+      if (first && typeof first.scrollIntoView === "function") {
+        first.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+  }
+
+  function initViewTabs() {
+    const tabs = Array.from(document.querySelectorAll(".topnav-tab[data-view]"));
+    if (!tabs.length) return;
+    for (const tab of tabs) {
+      tab.addEventListener("click", function () {
+        const view = tab.getAttribute("data-view");
+        activateView(view, { scroll: true, target: tab.getAttribute("aria-controls") });
+        if (window.history && typeof window.history.replaceState === "function") {
+          window.history.replaceState(null, "", "#" + view);
+        }
+      });
+    }
+    for (let i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener("keydown", function (event) {
+        let next = -1;
+        if (event.key === "ArrowRight") next = (i + 1) % tabs.length;
+        else if (event.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = tabs.length - 1;
+        if (next >= 0) {
+          event.preventDefault();
+          tabs[next].focus();
+          tabs[next].click();
+        }
+      });
+    }
+    const hashView = viewForHash(window.location.hash);
+    activateView(hashView || "scan", { scroll: false });
+    window.addEventListener("hashchange", function () {
+      const view = viewForHash(window.location.hash);
+      if (!view) return;
+      const id = window.location.hash.replace(/^#/, "");
+      const target = document.getElementById(id) ? id : null;
+      activateView(view, { scroll: true, target: target });
+    });
+  }
+
+  window.QuanWayActivateView = function (view, options) {
+    if (VIEW_NAMES.indexOf(view) === -1) return;
+    activateView(view, options);
+  };
+
   function initControls() {
     const form = document.getElementById("live-scan-form");
     if (form) {
@@ -2384,7 +2536,7 @@
     );
 
     const rerun = document.getElementById("pq-rerun");
-    if (rerun) rerun.addEventListener("click", function () { loadPqDemo(); });
+    if (rerun) rerun.addEventListener("click", function () { runPqBenchmark(); });
 
     const diffTabs = document.getElementById("pq-diff-tabs");
     wireTablistKeydown(
@@ -2404,6 +2556,52 @@
     });
   }
 
+  // ------------------------------------------------------------------
+  // Hero stat cards (real data, static fallback in index.html)
+  // ------------------------------------------------------------------
+
+  const heroStats = { repos: null, migrations: null, formal: null, trace: null };
+
+  function updateHeroStats(patch) {
+    if (patch && typeof patch === "object") {
+      for (const key of Object.keys(patch)) {
+        if (patch[key] !== undefined) heroStats[key] = patch[key];
+      }
+    }
+    const reposEl = document.getElementById("hero-stat-repos");
+    if (reposEl && typeof heroStats.repos === "number") {
+      reposEl.textContent = String(heroStats.repos);
+    }
+    const migEl = document.getElementById("hero-stat-migrations");
+    if (migEl && typeof heroStats.migrations === "number") {
+      migEl.textContent = heroStats.migrations + " / " + heroStats.migrations;
+    }
+    const quintEl = document.getElementById("hero-stat-quint");
+    if (quintEl && heroStats.formal && typeof heroStats.formal.states_checked === "number") {
+      quintEl.textContent = heroStats.formal.states_checked.toLocaleString("en-US");
+    }
+    const cacheEl = document.getElementById("hero-stat-cache");
+    const cacheSubEl = document.getElementById("hero-stat-cache-sub");
+    if (cacheEl && heroStats.trace && heroStats.trace.totals) {
+      const totals = heroStats.trace.totals;
+      const input = Number(totals.input_tokens) || 0;
+      const cached = Number(totals.cached_input_tokens) || 0;
+      const total = Number(totals.total_tokens) || 0;
+      if (input > 0) {
+        cacheEl.textContent = ((cached / input) * 100).toFixed(1) + "%";
+      }
+      if (cacheSubEl && total > 0) {
+        cacheSubEl.textContent = (total / 1e6).toFixed(1) + "M session tokens";
+      }
+    }
+  }
+
+  function loadHeroCacheStat() {
+    return fetchJson("/api/agent-trace/summary")
+      .then(function (payload) { updateHeroStats({ trace: payload }); })
+      .catch(function () { /* keep the static fallback */ });
+  }
+
   function loadOverview() {
     return fetch("/api/overview")
       .then(function (response) {
@@ -2412,16 +2610,19 @@
       })
       .then(function (data) {
         const scanned = (data.repos || []).filter(function (r) { return r.has_report; }).length;
+        updateHeroStats({ repos: (data.repos || []).length, formal: data.formal });
         document.getElementById("overview-note").textContent =
           (data.repos || []).length + " allowlisted repositories, " + scanned +
           " with local audit reports. Sorted BLOCKED first, then by score (sort key only).";
         renderRepoCards(data.repos || []);
-        renderCatalog(data.catalog || []);
-        renderFormal(data.formal);
-        renderWorkflow(data.workflow);
-        renderMigrations(data.migrations);
-        renderReceipts(data.receipts);
-        renderLimits(data.limits || []);
+        whenVisible("evidence", function () {
+          renderCatalog(data.catalog || []);
+          renderFormal(data.formal);
+          renderWorkflow(data.workflow);
+          renderMigrations(data.migrations);
+          renderReceipts(data.receipts);
+          renderLimits(data.limits || []);
+        });
         if (selectedRepoId) {
           const cards = document.querySelectorAll(".repo-card");
           for (const card of cards) {
@@ -2432,51 +2633,25 @@
       });
   }
 
-  function whenNear(selector, callback) {
-    const target = document.querySelector(selector);
-    if (!target || typeof IntersectionObserver !== "function") {
-      callback();
-      return;
-    }
-    const observer = new IntersectionObserver(function (entries) {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          observer.disconnect();
-          callback();
-          return;
-        }
-      }
-    }, { rootMargin: "400px 0px" });
-    observer.observe(target);
-  }
-
   function boot() {
+    initViewTabs();
     initControls();
-    const hasRepoHash = /^#repo=/.test(window.location.hash);
-    const loadRepositories = function () {
-      loadOverview()
-        .then(function () {
-          const match = window.location.hash.match(/^#repo=(.+)$/);
-          if (match) {
-            selectRepo(decodeURIComponent(match[1]));
-          }
-        })
-        .catch(function (err) {
-          document.getElementById("overview-note").textContent = "Failed to load overview: " + err.message;
-        });
-    };
-    if (hasRepoHash) {
-      loadRepositories();
-    } else {
-      whenNear("#repositories", loadRepositories);
-    }
-    whenNear("#pq-lab", function () {
+    loadOverview()
+      .then(function () {
+        const match = window.location.hash.match(/^#repo=(.+)$/);
+        if (match) {
+          selectRepo(decodeURIComponent(match[1]));
+        }
+      })
+      .catch(function (err) {
+        document.getElementById("overview-note").textContent = "Failed to load overview: " + err.message;
+      });
+    whenVisible("labs", function () {
       loadPqDemo();
       loadMigrationDiffs();
-    });
-    whenNear("#policy-lab", function () {
       loadSabotageInfo();
     });
+    loadHeroCacheStat();
   }
 
   if (document.readyState === "loading") {

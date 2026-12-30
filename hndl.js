@@ -702,7 +702,7 @@
       });
     }
 
-    load();
+    (window.QuanWayWhenVisible || function (v, fn) { fn(); })("leaderboard", load);
   }
 
   if (document.readyState === "loading") {

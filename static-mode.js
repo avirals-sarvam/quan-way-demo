@@ -8,7 +8,7 @@ window.QUANWAY_STATIC = true;
     banner.className = "static-banner glass";
     banner.setAttribute("role", "note");
     banner.textContent =
-      "Public static demo: leaderboard, scorecards, HNDL visualizer, recorded agent trace, patches, and GitHub Action are live. Live scan, PQ benchmark, and Quint policy lab run in the local dashboard.";
+      "Public static demo: leaderboard, scorecards, HNDL visualizer, recorded agent trace, patches, GitHub Action, cost comparison, CBOM, and red-team report are live. Live scan, PQ benchmark, Quint policy lab, voice copilot, and local watcher run in the local dashboard.";
     main.insertBefore(banner, main.firstChild);
   }
   if (document.readyState === "loading") {

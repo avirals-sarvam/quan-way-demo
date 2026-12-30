@@ -143,6 +143,7 @@
 
     const step = STEPS[state.index];
     const target = step && step.target ? document.querySelector(step.target) : null;
+    ensureView(target);
     const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
     const vh = window.innerHeight || document.documentElement.clientHeight || 768;
     const cardW = card.offsetWidth || 360;
@@ -209,6 +210,15 @@
     });
   }
 
+  function ensureView(target) {
+    if (!target || typeof target.closest !== "function") return;
+    const section = target.closest("[data-view]");
+    const view = section ? section.getAttribute("data-view") : null;
+    if (view && typeof window.QuanWayActivateView === "function") {
+      window.QuanWayActivateView(view, { scroll: false });
+    }
+  }
+
   function goToStep(index) {
     if (!state.active) return;
     state.index = clamp(index, 0, STEPS.length - 1);
@@ -239,6 +249,7 @@
     updateProgress();
 
     const target = step.target ? document.querySelector(step.target) : null;
+    ensureView(target);
     if (target && typeof target.scrollIntoView === "function") {
       target.scrollIntoView({
         behavior: REDUCED_MOTION ? "auto" : "smooth",

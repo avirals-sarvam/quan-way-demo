@@ -236,7 +236,7 @@
     const root = document.getElementById("patches");
     const list = document.getElementById("patches-list");
     if (!root && !list) return;
-    load();
+    (window.QuanWayWhenVisible || function (v, fn) { fn(); })("evidence", load);
   }
 
   if (document.readyState === "loading") {

@@ -207,7 +207,7 @@
     const usage = document.getElementById("action-usage");
     if (!root && !usage) return;
     wireCopy();
-    load();
+    (window.QuanWayWhenVisible || function (v, fn) { fn(); })("evidence", load);
   }
 
   if (document.readyState === "loading") {

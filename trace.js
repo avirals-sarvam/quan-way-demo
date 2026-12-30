@@ -993,7 +993,7 @@
       });
     }
 
-    load();
+    (window.QuanWayWhenVisible || function (v, fn) { fn(); })("evidence", load);
   }
 
   if (document.readyState === "loading") {

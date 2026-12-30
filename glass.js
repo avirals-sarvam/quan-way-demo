@@ -29,7 +29,6 @@
 
   var supportsBackdrop = safeSupports("backdrop-filter", "blur(1px)") ||
     safeSupports("-webkit-backdrop-filter", "blur(1px)");
-  var supportsRefract = safeSupports("backdrop-filter", "url(#liquid-lens)");
 
   var motionQuery = safeMatchMedia("(prefers-reduced-motion: reduce)");
   var reducedMotion = !!(motionQuery && motionQuery.matches);
@@ -91,50 +90,53 @@
   }
 
   function setupPointerIllumination() {
-    document.addEventListener("pointermove", function (event) {
+    var pendingEvent = null;
+    var rafPending = false;
+    var lastEl = null;
+    var lastRect = null;
+
+    function flush() {
+      rafPending = false;
+      var event = pendingEvent;
+      pendingEvent = null;
+      if (!event) {
+        return;
+      }
+      if (document.documentElement.dataset.glass === GLASS_OFF) {
+        return;
+      }
       var target = event.target;
       if (!target || typeof target.closest !== "function") {
         return;
       }
-      var el = target.closest(".glass-interactive");
+      var el = target.closest(".glass-interactive, .repo-card, .scan-form");
       if (!el) {
+        lastEl = null;
+        lastRect = null;
         return;
       }
-      var rect = el.getBoundingClientRect();
-      el.style.setProperty("--mx", (event.clientX - rect.left) + "px");
-      el.style.setProperty("--my", (event.clientY - rect.top) + "px");
+      if (el !== lastEl || !lastRect) {
+        lastEl = el;
+        lastRect = el.getBoundingClientRect();
+      }
+      el.style.setProperty("--mx", (event.clientX - lastRect.left) + "px");
+      el.style.setProperty("--my", (event.clientY - lastRect.top) + "px");
+    }
+
+    document.addEventListener("pointermove", function (event) {
+      pendingEvent = event;
+      if (!rafPending) {
+        rafPending = true;
+        window.requestAnimationFrame(flush);
+      }
     }, { passive: true });
-  }
 
-  function setupReveal() {
-    if (reducedMotion || typeof IntersectionObserver !== "function") {
-      return;
-    }
-    var panels = document.querySelectorAll("main > .panel, main > .evidence-group > .panel");
-    if (!panels.length) {
-      return;
-    }
-    var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
-    var observer = new IntersectionObserver(function (entries) {
-      for (var i = 0; i < entries.length; i++) {
-        var entry = entries[i];
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      }
-    }, { threshold: 0.01 });
-
-    for (var i = 0; i < panels.length; i++) {
-      var panel = panels[i];
-      panel.classList.add("reveal");
-      var rect = panel.getBoundingClientRect();
-      if (rect.top < viewportHeight && rect.bottom > 0) {
-        panel.classList.add("is-visible");
-      } else {
-        observer.observe(panel);
-      }
-    }
+    window.addEventListener("scroll", function () {
+      lastRect = null;
+    }, { passive: true });
+    window.addEventListener("resize", function () {
+      lastRect = null;
+    }, { passive: true });
   }
 
   function setupScrolledHeader() {
@@ -166,12 +168,6 @@
     }
     var onChange = function (event) {
       reducedMotion = !!event.matches;
-      if (reducedMotion) {
-        var pending = document.querySelectorAll(".reveal:not(.is-visible)");
-        for (var i = 0; i < pending.length; i++) {
-          pending[i].classList.add("is-visible");
-        }
-      }
     };
     if (typeof motionQuery.addEventListener === "function") {
       motionQuery.addEventListener("change", onChange);
@@ -181,13 +177,9 @@
   }
 
   function init() {
-    if (supportsRefract) {
-      document.documentElement.classList.add("refract-ok");
-    }
     applyGlassState(initialGlassState(), false);
     setupToggle();
     setupPointerIllumination();
-    setupReveal();
     setupScrolledHeader();
     setupMotionPreference();
     /* iOS only applies :active styles when a touchstart listener exists. */

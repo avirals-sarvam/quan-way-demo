@@ -6,6 +6,7 @@
     "/api/scorecards": "data/scorecards.json",
     "/api/hndl": "data/hndl.json",
     "/api/agent-trace": "data/agent-trace.json",
+    "/api/agent-trace/summary": "data/agent-trace-summary.json",
     "/api/patches": "data/patches.json",
     "/api/action": "data/action.json",
     "/api/formal": "data/formal.json",
@@ -15,13 +16,25 @@
     "/api/catalog": "data/catalog.json",
     "/api/health": "data/health.json",
     "/api/demo/migrations": "data/demo-migrations.json",
-    "/api/demo/sabotage": "data/sabotage.json"
+    "/api/demo/sabotage": "data/sabotage.json",
+    "/api/cost-compare": "data/cost-compare.json",
+    "/api/cbom": "data/cbom.json",
+    "/api/redteam": "data/redteam.json",
+    "/api/copilot/status": "data/copilot-status.json",
+    "/api/copilot/ledger": "data/copilot-ledger.json",
+    "/api/watcher/status": "data/watcher-status.json",
+    "/api/watcher/events": "data/watcher-events.json"
   };
   var LIVE_ONLY = [
     "/api/live-scan",
     "/api/demo/pq",
     "/api/audit",
-    "/api/agent-trace/stream"
+    "/api/agent-trace/stream",
+    "/api/copilot/command",
+    "/api/copilot/stt",
+    "/api/copilot/tts",
+    "/api/watcher/start",
+    "/api/watcher/stop"
   ];
   function jsonResponse(payload, status) {
     return new Response(JSON.stringify(payload), {

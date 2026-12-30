@@ -3,7 +3,7 @@
    Loads after styles.css and features.css. Keeps the dark command-center
    palette (--bg #05080f, --accent #22d3ee, --accent-2 #34d399).
    Progressive enhancement ladder:
-     solid fallback -> blur + saturate -> SVG refraction (Chromium)
+     solid fallback -> blur + saturate
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -11,9 +11,9 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  --glass-blur: 18px;
-  --glass-blur-sm: 12px;
-  --glass-saturate: 170%;
+  --glass-blur: 12px;
+  --glass-blur-sm: 10px;
+  --glass-saturate: 120%;
   --glass-fill: rgba(13, 21, 35, 0.62);
   --glass-fill-strong: rgba(13, 21, 35, 0.72);
   --glass-fill-soft: rgba(18, 29, 47, 0.46);
@@ -38,7 +38,6 @@
 /* 2a. Solid fallback: works without backdrop-filter */
 .glass,
 .glass-clear,
-.glass-refract,
 .glass-group {
   position: relative;
   background: var(--panel-2);
@@ -60,10 +59,19 @@
   --glass-highlight: rgba(255, 255, 255, 0.12);
 }
 
-/* 2b. Blur + saturate: evergreen browsers */
+/* 2b. Blur + saturate: evergreen browsers.
+   Small controls (.glass on buttons, chips, tabs) keep the translucent fill
+   without a backdrop-filter: blurring the animated canvas behind dozens of
+   small controls is the single most expensive compositing cost on the page.
+   Large surfaces (topbar, panels, cards, scan form, dialog, footer) get their
+   own backdrop-filter rules below. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass,
-  .glass-refract,
+  .glass {
+    background:
+      linear-gradient(var(--glass-tint), var(--glass-tint)),
+      var(--glass-fill);
+  }
+
   .glass-group {
     background:
       linear-gradient(var(--glass-tint), var(--glass-tint)),
@@ -76,20 +84,10 @@
     background:
       linear-gradient(var(--glass-tint), var(--glass-tint)),
       var(--glass-fill);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   }
 }
 
-/* 2c. Refraction: Chromium progressive enhancement (JS adds .refract-ok) */
-@supports (backdrop-filter: url(#liquid-lens)) {
-  html.refract-ok .glass-refract {
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    backdrop-filter: url(#liquid-lens) blur(4px) saturate(var(--glass-saturate));
-  }
-}
-
-/* 2d. Identity: explicitly no glass (accessibility / fallback) */
+/* 2c. Identity: explicitly no glass (accessibility / fallback) */
 html body .glass-identity {
   background: none;
   -webkit-backdrop-filter: none;
@@ -200,24 +198,27 @@ body::after {
 
 body .topbar {
   background: linear-gradient(180deg, rgba(10, 17, 30, 0.74), rgba(5, 9, 16, 0.60));
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border-bottom: 1px solid var(--glass-rim);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 var(--glass-highlight-soft),
     0 10px 30px rgba(0, 0, 0, 0.35);
   isolation: isolate;
-  overflow: hidden;
+  overflow: visible;
 }
 
 body .topbar.scrolled {
   background: linear-gradient(180deg, rgba(10, 17, 30, 0.88), rgba(5, 9, 16, 0.78));
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 var(--glass-highlight-soft),
     0 14px 38px rgba(0, 0, 0, 0.48);
 }
 
-body .topnav a {
+body .topnav a,
+body .topnav-tab {
   border: 1px solid transparent;
   transition:
     background 0.2s ease,
@@ -225,14 +226,17 @@ body .topnav a {
     border-color 0.2s ease,
     transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-body .topnav a:active {
+body .topnav a:active,
+body .topnav-tab:active {
   transform: scale(0.97);
 }
 @media (hover: hover) {
   body .topnav a:hover,
-  body .topnav a:focus-visible {
+  body .topnav a:focus-visible,
+  body .topnav-tab:hover,
+  body .topnav-tab:focus-visible {
     color: var(--text);
-    background: rgba(34, 211, 238, 0.10);
+    background: rgba(255, 255, 255, 0.08);
     border-color: var(--glass-rim);
     box-shadow: inset 0 1px 0 var(--glass-highlight-soft);
   }
@@ -295,22 +299,17 @@ body .loopback-pill {
    5. Hero and live scan
    -------------------------------------------------------------------------- */
 
-/* The hero is a translucent shell (no backdrop-filter) so the scan form
-   inside can sample the aurora directly instead of a nested glass surface. */
+/* The hero is transparent so the headline floats over the sharp black hole.
+   The scan form inside is the only glass surface in this section. */
 body .hero {
-  background:
-    radial-gradient(700px 320px at 18% 0%, rgba(34, 211, 238, 0.18), transparent 65%),
-    radial-gradient(600px 320px at 86% 8%, rgba(52, 211, 153, 0.14), transparent 60%),
-    linear-gradient(180deg, rgba(13, 22, 38, 0.72), rgba(8, 13, 24, 0.62));
-  border: 1px solid var(--glass-rim);
-  border-radius: 24px;
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 var(--glass-highlight-soft),
-    0 22px 60px var(--glass-shadow);
-  isolation: isolate;
-  overflow: hidden;
-  overflow: clip;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  isolation: auto;
+  overflow: visible;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 body .scan-form {
@@ -322,18 +321,12 @@ body .scan-form {
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     inset 0 -1px 0 var(--glass-highlight-soft),
+    inset 0 0 28px rgba(255, 255, 255, 0.04),
     0 12px 30px rgba(0, 0, 0, 0.30);
   isolation: isolate;
   overflow: hidden;
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-}
-
-@supports (backdrop-filter: url(#liquid-lens)) {
-  html.refract-ok body .scan-form {
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    backdrop-filter: url(#liquid-lens) blur(4px) saturate(var(--glass-saturate));
-  }
 }
 
 body #live-scan-url {
@@ -355,14 +348,16 @@ body #live-scan-url:focus {
    -------------------------------------------------------------------------- */
 
 body .panel {
+  position: relative;
   background: linear-gradient(180deg, rgba(15, 25, 42, 0.68), rgba(9, 15, 27, 0.58));
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: 1px solid var(--glass-rim);
   border-radius: var(--glass-radius);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     inset 0 -1px 0 var(--glass-highlight-soft),
+    inset 0 0 32px rgba(255, 255, 255, 0.035),
     0 18px 50px var(--glass-shadow);
   isolation: isolate;
   overflow: hidden;
@@ -372,8 +367,8 @@ body .panel {
 body .repo-card {
   position: relative;
   background: linear-gradient(180deg, rgba(18, 29, 47, 0.66), rgba(10, 16, 28, 0.58));
-  -webkit-backdrop-filter: blur(16px) saturate(170%);
-  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: 1px solid var(--glass-rim);
   border-top-width: 3px;
   border-top-color: var(--border-strong);
@@ -381,6 +376,7 @@ body .repo-card {
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     inset 0 -1px 0 var(--glass-highlight-soft),
+    inset 0 0 24px rgba(255, 255, 255, 0.03),
     0 10px 28px var(--glass-shadow);
   isolation: isolate;
   overflow: hidden;
@@ -397,8 +393,9 @@ body .repo-card {
     box-shadow:
       inset 0 1px 0 var(--glass-highlight),
       inset 0 -1px 0 var(--glass-highlight-soft),
+      inset 0 0 24px rgba(255, 255, 255, 0.04),
       0 16px 40px rgba(0, 0, 0, 0.48),
-      0 0 0 1px rgba(34, 211, 238, 0.18);
+      0 0 0 1px rgba(255, 255, 255, 0.22);
   }
 }
 
@@ -406,6 +403,7 @@ body .repo-card.selected {
   border-color: var(--accent);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 24px rgba(255, 255, 255, 0.04),
     0 0 0 1px var(--accent),
     0 14px 34px rgba(0, 0, 0, 0.45);
 }
@@ -420,7 +418,7 @@ body .repo-card[data-decision="UNKNOWN"] { border-top-color: var(--warn); }
 body .panel .repo-card,
 body .panel .static-banner,
 body .panel .tour-card,
-body .panel .glass:not(.glass-refract):not(.scorecard-dialog) {
+body .panel .glass:not(.scorecard-dialog) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -472,10 +470,14 @@ body .state-card {
 }
 
 body .site-footer {
+  position: relative;
   border-top: 1px solid var(--glass-rim);
   background: linear-gradient(180deg, rgba(5, 9, 16, 0), rgba(5, 9, 16, 0.50));
-  -webkit-backdrop-filter: blur(10px) saturate(150%);
-  backdrop-filter: blur(10px) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight-soft),
+    0 -10px 30px rgba(0, 0, 0, 0.25);
   isolation: isolate;
 }
 
@@ -518,6 +520,7 @@ body .btn {
   background: rgba(18, 29, 47, 0.58);
   border: 1px solid var(--glass-rim-strong);
   box-shadow: inset 0 1px 0 var(--glass-highlight-soft);
+  text-decoration: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   transition:
@@ -604,6 +607,7 @@ body .meta-pill {
   background: rgba(18, 29, 47, 0.52);
   border: 1px solid var(--glass-rim-strong);
   box-shadow: inset 0 1px 0 var(--glass-highlight-soft);
+  text-decoration: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -629,6 +633,25 @@ body .repo-card::after {
   pointer-events: none;
   z-index: 1;
 }
+body .scan-form::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    180px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.18),
+    rgba(255, 255, 255, 0.04) 45%,
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+body .scan-form:is(:hover, :focus-within)::after {
+  opacity: 1;
+}
 .glass-interactive:is(:hover, :active)::after,
 body .btn:is(:hover, :active)::after,
 body .chip:is(:hover, :active)::after,
@@ -643,6 +666,7 @@ body .chip:focus-visible,
 body .tab:focus-visible,
 body .repo-card:focus-visible,
 body .topnav a:focus-visible,
+body .topnav-tab:focus-visible,
 :where(#glass-toggle):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -654,13 +678,14 @@ body .topnav a:focus-visible,
 
 body .tour-card {
   background: linear-gradient(180deg, rgba(15, 25, 42, 0.80), rgba(8, 14, 26, 0.70));
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: 1px solid var(--glass-rim-strong);
   border-radius: var(--glass-radius);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     inset 0 -1px 0 var(--glass-highlight-soft),
+    inset 0 0 36px rgba(255, 255, 255, 0.035),
     0 24px 60px rgba(0, 0, 0, 0.55);
   color: var(--text);
   isolation: isolate;
@@ -669,13 +694,14 @@ body .tour-card {
 body .scorecard-dialog,
 dialog.scorecard-dialog {
   background: linear-gradient(180deg, rgba(15, 25, 42, 0.82), rgba(8, 14, 26, 0.72));
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: 1px solid var(--glass-rim-strong);
   border-radius: var(--glass-radius);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     inset 0 -1px 0 var(--glass-highlight-soft),
+    inset 0 0 36px rgba(255, 255, 255, 0.035),
     0 28px 70px rgba(0, 0, 0, 0.60);
   color: var(--text);
   isolation: isolate;
@@ -687,12 +713,17 @@ dialog.scorecard-dialog::backdrop,
 }
 
 body .static-banner {
+  position: relative;
   background: linear-gradient(90deg, rgba(34, 211, 238, 0.14), rgba(52, 211, 153, 0.10));
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   border: 1px solid var(--glass-rim);
   border-radius: var(--glass-radius);
-  box-shadow: inset 0 1px 0 var(--glass-highlight-soft);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 var(--glass-highlight-soft),
+    inset 0 0 24px rgba(255, 255, 255, 0.03),
+    0 10px 28px rgba(0, 0, 0, 0.35);
   color: var(--text);
   isolation: isolate;
 }
@@ -714,50 +745,24 @@ body .static-banner {
 }
 
 /* --------------------------------------------------------------------------
-   10. Scroll reveal
-   Apply .reveal only to content sections, never to ancestors of .topbar.
-   Do not put .reveal on .hero while .scan-form inside is glass: opacity < 1
-   makes the hero a backdrop root for the scan form during the fade.
-   -------------------------------------------------------------------------- */
-
-.reveal {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.5s ease, transform 0.5s ease;
-}
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-/* --------------------------------------------------------------------------
-   11. Mobile: lighter blur, 44px touch targets
+   10. Mobile: lighter blur, 44px touch targets
    -------------------------------------------------------------------------- */
 
 @media (max-width: 720px) {
   :root {
-    --glass-blur: 9px;
+    --glass-blur: 8px;
   }
 
-  body .topbar {
-    -webkit-backdrop-filter: blur(10px) saturate(160%);
-    backdrop-filter: blur(10px) saturate(160%);
-  }
+  body .topbar,
   body .panel,
   body .scan-form,
   body .tour-card,
-  body .scorecard-dialog {
-    -webkit-backdrop-filter: blur(9px) saturate(160%);
-    backdrop-filter: blur(9px) saturate(160%);
-  }
-  body .repo-card {
-    -webkit-backdrop-filter: blur(8px) saturate(160%);
-    backdrop-filter: blur(8px) saturate(160%);
-  }
+  body .scorecard-dialog,
+  body .repo-card,
   body .site-footer,
   body .static-banner {
-    -webkit-backdrop-filter: blur(8px) saturate(150%);
-    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   }
 
   body .btn,
@@ -765,6 +770,7 @@ body .static-banner {
   body .tab,
   :where(#glass-toggle),
   body .topnav a,
+  body .topnav-tab,
   body .brand {
     min-height: 44px;
   }
@@ -805,7 +811,6 @@ html[data-glass="off"] body .scorecard-dialog,
 html[data-glass="off"] body .static-banner,
 html[data-glass="off"] .glass,
 html[data-glass="off"] .glass-clear,
-html[data-glass="off"] .glass-refract,
 html[data-glass="off"] .glass-group {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -821,10 +826,9 @@ html[data-glass="off"] body .panel {
   background: linear-gradient(180deg, rgba(15, 25, 42, 0.95), rgba(9, 15, 27, 0.95));
 }
 html[data-glass="off"] body .hero {
-  background:
-    radial-gradient(700px 320px at 18% 0%, rgba(34, 211, 238, 0.16), transparent 65%),
-    radial-gradient(600px 320px at 86% 8%, rgba(52, 211, 153, 0.12), transparent 60%),
-    linear-gradient(180deg, rgba(13, 22, 38, 0.95), rgba(8, 13, 24, 0.95));
+  background: none;
+  border: none;
+  box-shadow: none;
 }
 html[data-glass="off"] body .scan-form {
   background: rgba(18, 29, 47, 0.95);
@@ -855,15 +859,12 @@ html[data-glass="off"] :where(#glass-toggle) {
   backdrop-filter: none;
 }
 
-/* Primary buttons keep their accent gradient and dark label when glass is off
-   (the generic [data-glass="off"] .glass rule would otherwise repaint them). */
+/* Primary buttons keep a solid light fill and dark label when glass is off. */
 html[data-glass="off"] body .btn-primary {
-  background: linear-gradient(135deg, #22d3ee, #34d399);
-  border-color: transparent;
-  color: #04121a;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 8px 24px rgba(34, 211, 238, 0.22);
+  background: #f5f5f5;
+  border-color: #f5f5f5;
+  color: #000000;
+  box-shadow: none;
 }
 
 html[data-glass="off"] .glass-interactive::after,
@@ -902,7 +903,6 @@ html[data-glass="off"] body .repo-card::after {
   body .static-banner,
   .glass,
   .glass-clear,
-  .glass-refract,
   .glass-group {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -913,10 +913,9 @@ html[data-glass="off"] body .repo-card::after {
   body .panel { background: rgba(13, 21, 35, 0.96); }
   body .repo-card { background: rgba(18, 29, 47, 0.95); }
   body .hero {
-    background:
-      radial-gradient(700px 320px at 18% 0%, rgba(34, 211, 238, 0.14), transparent 65%),
-      radial-gradient(600px 320px at 86% 8%, rgba(52, 211, 153, 0.10), transparent 60%),
-      linear-gradient(180deg, rgba(13, 22, 38, 0.97), rgba(8, 13, 24, 0.97));
+    background: none;
+    border: none;
+    box-shadow: none;
   }
   body .scan-form { background: rgba(18, 29, 47, 0.95); }
   body .tour-card,
@@ -951,7 +950,6 @@ html[data-glass="off"] body .repo-card::after {
   body .loopback-pill,
   .glass,
   .glass-clear,
-  .glass-refract,
   .glass-group {
     border-color: var(--glass-rim-strong);
   }
@@ -974,8 +972,8 @@ html[data-glass="off"] body .repo-card::after {
   body .tab,
   body .repo-card,
   body .topnav a,
-  :where(#glass-toggle),
-  .reveal {
+  body .topnav-tab,
+  :where(#glass-toggle) {
     transition: none;
   }
 
@@ -985,12 +983,8 @@ html[data-glass="off"] body .repo-card::after {
   body .tab:active,
   body .repo-card:active,
   body .topnav a:active,
+  body .topnav-tab:active,
   :where(#glass-toggle):active {
-    transform: none;
-  }
-
-  .reveal {
-    opacity: 1;
     transform: none;
   }
 
@@ -1008,7 +1002,6 @@ html[data-glass="off"] body .repo-card::after {
 
   .glass,
   .glass-clear,
-  .glass-refract,
   .glass-group,
   body .topbar,
   body .panel,

@@ -1,12 +1,1 @@
-{
-  "artifacts": {
-    "action_yml": true,
-    "formal_report": true,
-    "migrations_summary": true,
-    "ondc_patch": true,
-    "public_lock": true,
-    "receipts_manifest": true,
-    "workflow_viz": true
-  },
-  "status": "ok"
-}
+{"artifacts":{"action_yml":true,"formal_report":true,"migrations_summary":true,"ondc_patch":true,"public_lock":true,"receipts_manifest":true,"workflow_viz":true},"status":"ok"}

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Beckn ONIX AWS CDK post-quantum release readiness scorecard: UNKNOWN, score N/A">
+  <title>Beckn ONIX AWS CDK - UNKNOWN - Quan Way</title>
+  <desc>Quan Way - Post-Quantum Release Readiness. READY/BLOCKED is binary; score is a sort key.</desc>
+  <rect width="1200" height="630" fill="#000000"/>
+  <circle cx="1120" cy="80" r="180" fill="#e5e5e5" fill-opacity="0.05"/>
+  <circle cx="80" cy="600" r="160" fill="#a3a3a3" fill-opacity="0.04"/>
+  <rect x="0" y="0" width="1200" height="6" fill="#e5e5e5"/>
+  <rect x="32" y="32" width="1136" height="566" rx="24" fill="none" stroke="#262626" stroke-width="2"/>
+  <text x="64" y="76" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700">Quan Way - Post-Quantum Release Readiness</text>
+  <text x="64" y="146" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="44" font-weight="700">Beckn ONIX AWS CDK</text>
+  <text x="64" y="178" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="18">beckn/onix-aws-cdk</text>
+  <rect x="900" y="92" width="236" height="56" rx="28" fill="#c4c4c4" fill-opacity="0.14" stroke="#c4c4c4" stroke-width="2"/>
+  <text x="1018" y="129" fill="#c4c4c4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="800" text-anchor="middle">UNKNOWN</text>
+  <text x="64" y="236" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2">SCORE</text>
+  <text x="64" y="330" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="96" font-weight="800">N/A</text>
+  <text x="64" y="366" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="18">not scored</text>
+  <rect x="420" y="216" width="220" height="140" rx="16" fill="#0a0a0a" stroke="#262626" stroke-width="1.5"/>
+  <text x="444" y="256" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">BLOCKERS</text>
+  <text x="444" y="326" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800">0</text>
+  <rect x="660" y="216" width="220" height="140" rx="16" fill="#0a0a0a" stroke="#262626" stroke-width="1.5"/>
+  <text x="684" y="256" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">FINDINGS</text>
+  <text x="684" y="326" fill="#fafafa" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800">0</text>
+  <rect x="900" y="216" width="220" height="140" rx="16" fill="#0a0a0a" stroke="#262626" stroke-width="1.5"/>
+  <text x="924" y="256" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">OPEN BLOCKING</text>
+  <text x="924" y="326" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800">0</text>
+  <text x="64" y="414" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2">CRYPTO FAMILIES</text>
+  <text x="64" y="446" fill="#d4d4d4" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20">None detected</text>
+  <text x="64" y="516" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">COMMIT</text>
+  <text x="64" y="542" fill="#d4d4d4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18">unknown</text>
+  <text x="260" y="516" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">REPOSITORY</text>
+  <text x="260" y="542" fill="#e5e5e5" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="18">https://github.com/beckn/onix-aws-cdk</text>
+  <text x="64" y="578" fill="#8a8a8a" font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="15">READY/BLOCKED is binary; score is a sort key.</text>
+</svg>
