@@ -1682,7 +1682,7 @@
     renderPqSizeChart(document.getElementById("pq-size-chart"), payload.signatures, payload.kem);
 
     const rerun = document.getElementById("pq-rerun");
-    if (rerun) rerun.textContent = payload.cached ? "Re-run benchmark" : "Run benchmark";
+    if (rerun) rerun.textContent = payload.replay ? "Replay benchmark" : (payload.cached ? "Re-run benchmark" : "Run benchmark");
 
     if (meta) {
       const parts = [];
@@ -1695,6 +1695,14 @@
     }
 
     if (payload.cached) {
+      if (payload.replay) {
+        setStatus(
+          status,
+          "Recorded live Go benchmark" + (payload.cached_at ? " from " + payload.cached_at : "") + ". Click Replay benchmark to replay it.",
+          "ok"
+        );
+        return;
+      }
       setStatus(
         status,
         "Cached live Go benchmark" + (payload.cached_at ? " from " + payload.cached_at : "") + ". Click Re-run benchmark to measure again.",
@@ -1748,7 +1756,7 @@
       rerun.classList.add("is-busy");
       rerun.setAttribute("aria-busy", "true");
     }
-    setStatus(status, "Running live Go post-quantum benchmark on demand...", "busy");
+    setStatus(status, window.QUANWAY_STATIC ? "Replaying recorded Go post-quantum benchmark..." : "Running live Go post-quantum benchmark on demand...", "busy");
     return fetchJson("/api/demo/pq", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2190,19 +2198,28 @@
       body: JSON.stringify({ mutation: name }),
     })
       .then(function (payload) {
+        if (payload && payload.error) {
+          if (entry) {
+            entry.input.checked = false;
+            entry.cardEl.classList.remove("is-on");
+            setToggleBadge(name, "idle");
+          }
+          setStatus(status, "Policy lab replay unavailable: " + (payload.detail || payload.error), "warn");
+          return;
+        }
         renderSabotageResult(payload);
         if (payload && payload.caught) {
           setToggleBadge(name, "caught");
           setStatus(
             status,
-            "Exploit caught by Quint: " + (payload.property || mutation.property || name) + " violated in " + fmtDuration(payload.duration_ms) + ".",
+            (payload.replay ? "Recorded Quint replay: " : "Exploit caught by Quint: ") + (payload.property || mutation.property || name) + " violated in " + fmtDuration(payload.duration_ms) + ".",
             "ok"
           );
         } else {
           setToggleBadge(name, "missed");
           setStatus(
             status,
-            "Quint found no violation for \"" + (mutation.title || name) + "\" (missed) in " + fmtDuration(payload && payload.duration_ms) + ".",
+            (payload && payload.replay ? "Recorded Quint replay: no violation for \"" : "Quint found no violation for \"") + (mutation.title || name) + "\" (missed) in " + fmtDuration(payload && payload.duration_ms) + ".",
             "warn"
           );
         }
@@ -2236,10 +2253,14 @@
       body: JSON.stringify({ mutation: "none" }),
     })
       .then(function (payload) {
+        if (payload && payload.error) {
+          setStatus(status, "Policy lab replay unavailable: " + (payload.detail || payload.error), "warn");
+          return;
+        }
         renderSabotageResult(payload);
         setStatus(
           status,
-          "Policy intact: no violation found (" + fmtNum(payload && payload.samples) + " samples, " + fmtDuration(payload && payload.duration_ms) + ").",
+          (payload && payload.replay ? "Recorded Quint replay: policy intact" : "Policy intact") + ": no violation found (" + fmtNum(payload && payload.samples) + " samples, " + fmtDuration(payload && payload.duration_ms) + ").",
           "ok"
         );
       })
