@@ -75,12 +75,13 @@
 
   var W = window.innerWidth;
   var H = window.innerHeight;
-  var startTime = 0;
   var pulse = 0;
   var reducedMotion = false;
   var running = false;
   var rafId = 0;
   var elapsed = 0;
+  var lastFrameTime = 0;
+  var MAX_DELTA = 0.1;
   var resizeTimer = 0;
   var renderScale = 0.85;
 
@@ -650,7 +651,13 @@
     if (sinceRender < FRAME_MS - 1) return;
     lastRender = now - (sinceRender % FRAME_MS);
     if (!glInited) initGL();
-    elapsed = (now - startTime) * 0.001;
+    // Start the clock after shader compilation and advance by a clamped delta
+    // so a slow first frame or tab switch cannot skip the intro timeline.
+    var nowMs = performance.now();
+    if (!lastFrameTime) lastFrameTime = nowMs;
+    var dt = Math.min(Math.max(0, (nowMs - lastFrameTime) * 0.001), MAX_DELTA);
+    lastFrameTime = nowMs;
+    elapsed += dt;
     renderAt(elapsed);
   }
 
@@ -658,6 +665,7 @@
     if (running || reducedMotion) return;
     running = true;
     lastRender = 0;
+    lastFrameTime = 0;
     rafId = window.requestAnimationFrame(frame);
   }
 
@@ -671,9 +679,10 @@
 
   function replay() {
     if (reducedMotion) return;
-    startTime = performance.now();
     pulse = 0;
     elapsed = 0;
+    lastFrameTime = 0;
+    lastRender = 0;
     seedParticles();
     if (!running) start();
   }
@@ -687,7 +696,6 @@
     if (document.hidden) {
       stop();
     } else if (!reducedMotion) {
-      startTime = performance.now() - elapsed * 1000;
       start();
     }
   }
@@ -716,7 +724,6 @@
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     resize();
     seedParticles();
-    startTime = performance.now();
     window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", onVisibility);
     var replayBtn = document.getElementById("blackhole-replay");
