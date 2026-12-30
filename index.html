@@ -262,14 +262,15 @@
       <p id="copilot-status" class="status-line" role="status" aria-live="polite"></p>
       <form id="copilot-form" class="copilot-form glass" novalidate>
         <label class="field-label" for="copilot-input">Ask the copilot</label>
-        <input id="copilot-input" name="text" type="text" autocomplete="off" spellcheck="false" placeholder="Try: cbom, cost comparison, scan jiwer, watch start quanway" aria-describedby="copilot-note">
+        <input id="copilot-input" name="text" type="text" autocomplete="off" spellcheck="false" placeholder="Try: how is jiwer doing, switch to labs, open jiwer, flip the release guard mutation" aria-describedby="copilot-note">
         <div class="copilot-actions">
           <button id="copilot-send" class="btn btn-primary glass glass-interactive" type="submit">Ask</button>
           <button id="copilot-mic" class="btn btn-secondary glass glass-interactive" type="button" aria-pressed="false">Speak</button>
           <button id="copilot-speak" class="btn btn-secondary glass glass-interactive" type="button">Read reply</button>
         </div>
+        <canvas id="copilot-waveform" class="copilot-waveform" width="320" height="48" aria-hidden="true"></canvas>
       </form>
-      <p id="copilot-note" class="muted small">Read-only commands run immediately. Scan actions ask for confirmation. Secrets and PII are redacted before anything is sent or shown.</p>
+      <p id="copilot-note" class="muted small">Read-only commands run immediately. Scan actions ask for confirmation. Voice auto-stops on silence; press Speak or Mic to barge in. Secrets and PII are redacted before anything is sent or shown.</p>
       <div id="copilot-reply" class="copilot-reply" aria-live="polite"></div>
       <div id="copilot-confirm-row" class="copilot-confirm" hidden>
         <button id="copilot-confirm" class="btn btn-primary glass glass-interactive" type="button">Confirm scan</button>

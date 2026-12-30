@@ -2,6 +2,12 @@
 
 (function () {
   var VIEW_NAMES = ["scan", "leaderboard", "labs", "copilot", "evidence"];
+  var SILENCE_RMS = 0.018;
+  var SILENCE_MS = 1100;
+  var MIN_RECORD_MS = 700;
+  var MAX_RECORD_MS = 30000;
+  var NO_SPEECH_MS = 6000;
+  var WAVEFORM_BARS = 48;
 
   var state = {
     status: null,
@@ -18,7 +24,14 @@
     startedAt: 0,
     speakSeq: 0,
     audio: null,
-    utterance: null
+    utterance: null,
+    audioContext: null,
+    analyser: null,
+    waveformRaf: 0,
+    waveformStream: null,
+    waveformOwnsStream: false,
+    speechDetected: false,
+    silenceSince: 0
   };
 
   function el(tag, className, text) {
@@ -157,6 +170,7 @@
     }
     if (payload.offline_fallback) meta.appendChild(chip("voice", "browser fallback"));
     if (payload.stt_model) meta.appendChild(chip("stt", payload.stt_model));
+    if (payload.ui && payload.ui.type) meta.appendChild(chip("ui", payload.ui.type));
     box.appendChild(meta);
     if (confirmRow) confirmRow.hidden = !payload.needs_confirmation;
     if (payload.needs_confirmation) state.pendingText = payload.input_text || "";
@@ -198,6 +212,7 @@
 
   function runCommand(text, confirmed) {
     if (state.busy) return Promise.resolve(null);
+    interruptSpeech();
     state.busy = true;
     var body = { text: text, confirmed: confirmed === true };
     setStatus("Thinking...", "");
@@ -253,6 +268,138 @@
     state.utterance = null;
   }
 
+  function interruptSpeech() {
+    state.speakSeq += 1;
+    stopSpeaking();
+  }
+
+  function drawWaveform(canvas, buffer, rms) {
+    if (!canvas) return;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    var width = canvas.width;
+    var height = canvas.height;
+    ctx.clearRect(0, 0, width, height);
+    var mid = height / 2;
+    var barWidth = Math.max(2, Math.floor(width / WAVEFORM_BARS) - 2);
+    var step = Math.max(1, Math.floor(buffer.length / WAVEFORM_BARS));
+    var level = Math.min(1, rms * 6);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.fillRect(0, mid - 0.5, width, 1);
+    for (var i = 0; i < WAVEFORM_BARS; i++) {
+      var peak = 0;
+      var start = i * step;
+      for (var j = 0; j < step && start + j < buffer.length; j++) {
+        var dev = Math.abs(buffer[start + j] - 128) / 128;
+        if (dev > peak) peak = dev;
+      }
+      var h = Math.max(2, Math.min(height - 4, peak * height * 1.8 + level * 4));
+      var x = i * (width / WAVEFORM_BARS) + 1;
+      ctx.fillStyle = peak > 0.04 ? "rgba(255, 255, 255, 0.92)" : "rgba(255, 255, 255, 0.35)";
+      ctx.fillRect(x, mid - h / 2, barWidth, h);
+    }
+  }
+
+  function stopWaveform() {
+    if (state.waveformRaf) {
+      cancelAnimationFrame(state.waveformRaf);
+      state.waveformRaf = 0;
+    }
+    state.analyser = null;
+    state.speechDetected = false;
+    state.silenceSince = 0;
+    var canvas = document.getElementById("copilot-waveform");
+    if (canvas) {
+      canvas.classList.remove("is-active");
+      var ctx = canvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    if (state.waveformOwnsStream && state.waveformStream) {
+      try {
+        state.waveformStream.getTracks().forEach(function (track) { track.stop(); });
+      } catch (err) {
+        /* ignore */
+      }
+    }
+    state.waveformStream = null;
+    state.waveformOwnsStream = false;
+    if (state.audioContext) {
+      try {
+        var closing = state.audioContext.close();
+        if (closing && typeof closing.catch === "function") closing.catch(function () {});
+      } catch (err) {
+        /* ignore */
+      }
+      state.audioContext = null;
+    }
+  }
+
+  function startWaveform(stream, options) {
+    stopWaveform();
+    var opts = options || {};
+    var canvas = document.getElementById("copilot-waveform");
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!stream || typeof Ctor !== "function") return false;
+    try {
+      var audioCtx = new Ctor();
+      if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+        var resumed = audioCtx.resume();
+        if (resumed && typeof resumed.catch === "function") resumed.catch(function () {});
+      }
+      var source = audioCtx.createMediaStreamSource(stream);
+      var analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.65;
+      source.connect(analyser);
+      state.audioContext = audioCtx;
+      state.analyser = analyser;
+      state.waveformStream = stream;
+      state.waveformOwnsStream = opts.ownsStream === true;
+      state.speechDetected = false;
+      state.silenceSince = 0;
+      if (canvas) canvas.classList.add("is-active");
+      var buffer = new Uint8Array(analyser.fftSize);
+      var tick = function () {
+        if (!state.analyser) return;
+        analyser.getByteTimeDomainData(buffer);
+        var sum = 0;
+        for (var i = 0; i < buffer.length; i++) {
+          var v = (buffer[i] - 128) / 128;
+          sum += v * v;
+        }
+        var rms = Math.sqrt(sum / buffer.length);
+        drawWaveform(canvas, buffer, rms);
+        if (opts.autoStop) {
+          var now = Date.now();
+          var elapsed = now - state.startedAt;
+          if (rms >= SILENCE_RMS) {
+            state.speechDetected = true;
+            state.silenceSince = 0;
+          } else if (state.speechDetected) {
+            if (!state.silenceSince) state.silenceSince = now;
+            else if (now - state.silenceSince >= SILENCE_MS && elapsed >= MIN_RECORD_MS) {
+              stopRecording();
+              return;
+            }
+          } else if (elapsed >= NO_SPEECH_MS) {
+            stopRecording();
+            return;
+          }
+          if (elapsed >= MAX_RECORD_MS) {
+            stopRecording();
+            return;
+          }
+        }
+        state.waveformRaf = requestAnimationFrame(tick);
+      };
+      state.waveformRaf = requestAnimationFrame(tick);
+      return true;
+    } catch (err) {
+      stopWaveform();
+      return false;
+    }
+  }
+
   function browserSpeak(text) {
     if (!text || typeof window.speechSynthesis === "undefined") return false;
     try {
@@ -273,6 +420,9 @@
       stopSpeaking();
       var audio = new Audio("data:" + (mime || "audio/wav") + ";base64," + base64);
       state.audio = audio;
+      audio.onended = function () {
+        if (state.audio === audio) state.audio = null;
+      };
       var played = audio.play();
       if (played && typeof played.catch === "function") {
         played.catch(function () {});
@@ -322,6 +472,7 @@
   }
 
   function startBrowserRecognition() {
+    interruptSpeech();
     if (state.recognition) {
       try {
         state.recognition.stop();
@@ -339,6 +490,18 @@
     var handled = false;
     setMicState(true, "Listening...");
     setStatus("Listening with browser speech recognition...", "");
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+      navigator.mediaDevices
+        .getUserMedia({ audio: true })
+        .then(function (stream) {
+          if (state.recognition !== rec) {
+            stream.getTracks().forEach(function (track) { track.stop(); });
+            return;
+          }
+          startWaveform(stream, { autoStop: false, ownsStream: true });
+        })
+        .catch(function () {});
+    }
     rec.onresult = function (event) {
       if (handled) return;
       var transcript = "";
@@ -354,20 +517,24 @@
       } catch (err) {
         /* ignore */
       }
+      stopWaveform();
       runCommand(transcript, false);
     };
     rec.onerror = function (event) {
       handled = true;
+      stopWaveform();
       setStatus("Speech recognition error: " + (event.error || "unknown"), "error");
     };
     rec.onend = function () {
       if (state.recognition === rec) state.recognition = null;
+      stopWaveform();
       setMicState(false, "Speak");
     };
     try {
       rec.start();
     } catch (err) {
       state.recognition = null;
+      stopWaveform();
       setMicState(false, "Speak");
       setStatus("Could not start speech recognition.", "error");
     }
@@ -375,6 +542,7 @@
 
   function stopRecording() {
     if (state.mediaRecorder && state.recording) {
+      stopWaveform();
       try {
         state.mediaRecorder.stop();
       } catch (err) {
@@ -385,6 +553,7 @@
 
   function sendAudio(blob, durationS) {
     if (state.busy) return;
+    interruptSpeech();
     state.busy = true;
     setMicState(false, "Speak");
     setStatus("Transcribing with Saaras v4...", "");
@@ -425,6 +594,7 @@
 
   function startRecording() {
     if (state.recording || state.starting) return;
+    interruptSpeech();
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || typeof window.MediaRecorder !== "function") {
       startBrowserRecognition();
       return;
@@ -445,12 +615,14 @@
         state.recording = true;
         state.startedAt = Date.now();
         setMicState(true, "Stop");
-        setStatus("Recording... click Speak again to stop.", "");
+        setStatus("Listening... speak now (auto-stops on silence).", "");
+        startWaveform(stream, { autoStop: true, ownsStream: false });
         recorder.ondataavailable = function (event) {
           if (event.data && event.data.size > 0) state.chunks.push(event.data);
         };
         recorder.onstop = function () {
           state.recording = false;
+          stopWaveform();
           var durationS = (Date.now() - state.startedAt) / 1000;
           var blob = new Blob(state.chunks, { type: recorder.mimeType || "audio/webm" });
           if (state.mediaStream) {
@@ -469,6 +641,7 @@
   }
 
   function toggleMic() {
+    interruptSpeech();
     if (state.recording) {
       stopRecording();
       return;
@@ -480,6 +653,7 @@
         /* ignore */
       }
       state.recognition = null;
+      stopWaveform();
       setMicState(false, "Speak");
       setStatus("Stopped listening.", "");
       return;
@@ -515,6 +689,11 @@
     });
 
     if (mic) mic.addEventListener("click", toggleMic);
+    if (input) {
+      input.addEventListener("input", function () {
+        if (state.audio || state.utterance) interruptSpeech();
+      });
+    }
     var topbarMic = document.getElementById("topbar-mic");
     if (topbarMic) {
       topbarMic.addEventListener("click", function () {
