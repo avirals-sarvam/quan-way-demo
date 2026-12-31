@@ -252,49 +252,6 @@ body .loopback-pill {
   backdrop-filter: none;
 }
 
-:where(#glass-toggle) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.38rem 0.72rem;
-  border-radius: 999px;
-  border: 1px solid var(--glass-rim-strong);
-  background: rgba(18, 29, 47, 0.54);
-  color: var(--text-soft);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  line-height: 1.2;
-  cursor: pointer;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transition:
-    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
-}
-:where(#glass-toggle):active {
-  transform: scale(0.97);
-}
-:where(#glass-toggle):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-@media (hover: hover) {
-  :where(#glass-toggle):hover {
-    border-color: var(--accent);
-    color: var(--text);
-    background: rgba(34, 211, 238, 0.12);
-  }
-}
-:where(#glass-toggle)[aria-pressed="true"] {
-  border-color: rgba(34, 211, 238, 0.55);
-  color: var(--accent-strong);
-  background: rgba(34, 211, 238, 0.12);
-}
-
 /* --------------------------------------------------------------------------
    5. Hero and live scan
    -------------------------------------------------------------------------- */
@@ -417,7 +374,6 @@ body .repo-card[data-decision="UNKNOWN"] { border-top-color: var(--warn); }
 /* Avoid nested backdrop-filter: children of a glass panel use translucent fills. */
 body .panel .repo-card,
 body .panel .static-banner,
-body .panel .tour-card,
 body .panel .glass:not(.scorecard-dialog) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -666,30 +622,14 @@ body .chip:focus-visible,
 body .tab:focus-visible,
 body .repo-card:focus-visible,
 body .topnav a:focus-visible,
-body .topnav-tab:focus-visible,
-:where(#glass-toggle):focus-visible {
+body .topnav-tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 /* --------------------------------------------------------------------------
-   8. New module surfaces (tour, scorecard dialog, static banner)
+   8. New module surfaces (scorecard dialog, static banner)
    -------------------------------------------------------------------------- */
-
-body .tour-card {
-  background: linear-gradient(180deg, rgba(15, 25, 42, 0.80), rgba(8, 14, 26, 0.70));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border: 1px solid var(--glass-rim-strong);
-  border-radius: var(--glass-radius);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    inset 0 -1px 0 var(--glass-highlight-soft),
-    inset 0 0 36px rgba(255, 255, 255, 0.035),
-    0 24px 60px rgba(0, 0, 0, 0.55);
-  color: var(--text);
-  isolation: isolate;
-}
 
 body .scorecard-dialog,
 dialog.scorecard-dialog {
@@ -756,7 +696,6 @@ body .static-banner {
   body .topbar,
   body .panel,
   body .scan-form,
-  body .tour-card,
   body .scorecard-dialog,
   body .repo-card,
   body .site-footer,
@@ -768,7 +707,6 @@ body .static-banner {
   body .btn,
   body .chip,
   body .tab,
-  :where(#glass-toggle),
   body .topnav a,
   body .topnav-tab,
   body .brand {
@@ -777,7 +715,6 @@ body .static-banner {
   body .btn,
   body .chip,
   body .tab,
-  :where(#glass-toggle),
   body .topnav a {
     display: inline-flex;
     align-items: center;
@@ -786,7 +723,7 @@ body .static-banner {
 }
 
 /* --------------------------------------------------------------------------
-   12. Manual glass toggle: solid overrides
+   12. Solid glass fallbacks (reduced transparency, no backdrop support)
    -------------------------------------------------------------------------- */
 
 html[data-glass="off"] {
@@ -806,7 +743,6 @@ html[data-glass="off"] body .panel,
 html[data-glass="off"] body .hero,
 html[data-glass="off"] body .scan-form,
 html[data-glass="off"] body .site-footer,
-html[data-glass="off"] body .tour-card,
 html[data-glass="off"] body .scorecard-dialog,
 html[data-glass="off"] body .static-banner,
 html[data-glass="off"] .glass,
@@ -853,8 +789,7 @@ html[data-glass="off"] body .chip,
 html[data-glass="off"] body .btn,
 html[data-glass="off"] body .tab,
 html[data-glass="off"] body .meta-pill,
-html[data-glass="off"] body .loopback-pill,
-html[data-glass="off"] :where(#glass-toggle) {
+html[data-glass="off"] body .loopback-pill {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -898,7 +833,6 @@ html[data-glass="off"] body .repo-card::after {
   body .hero,
   body .scan-form,
   body .site-footer,
-  body .tour-card,
   body .scorecard-dialog,
   body .static-banner,
   .glass,
@@ -918,7 +852,6 @@ html[data-glass="off"] body .repo-card::after {
     box-shadow: none;
   }
   body .scan-form { background: rgba(18, 29, 47, 0.95); }
-  body .tour-card,
   body .scorecard-dialog { background: rgba(13, 21, 35, 0.97); }
   body .static-banner { background: rgba(13, 21, 35, 0.95); }
   body .site-footer { background: rgba(5, 9, 16, 0.95); }
@@ -938,7 +871,6 @@ html[data-glass="off"] body .repo-card::after {
   body .hero,
   body .scan-form,
   body .site-footer,
-  body .tour-card,
   body .scorecard-dialog,
   body .static-banner,
   body .detail,
@@ -972,8 +904,7 @@ html[data-glass="off"] body .repo-card::after {
   body .tab,
   body .repo-card,
   body .topnav a,
-  body .topnav-tab,
-  :where(#glass-toggle) {
+  body .topnav-tab {
     transition: none;
   }
 
@@ -983,8 +914,7 @@ html[data-glass="off"] body .repo-card::after {
   body .tab:active,
   body .repo-card:active,
   body .topnav a:active,
-  body .topnav-tab:active,
-  :where(#glass-toggle):active {
+  body .topnav-tab:active {
     transform: none;
   }
 
@@ -1009,7 +939,6 @@ html[data-glass="off"] body .repo-card::after {
   body .hero,
   body .scan-form,
   body .site-footer,
-  body .tour-card,
   body .scorecard-dialog,
   body .static-banner,
   body .detail,
@@ -1020,8 +949,7 @@ html[data-glass="off"] body .repo-card::after {
   body .btn,
   body .tab,
   body .meta-pill,
-  body .loopback-pill,
-  :where(#glass-toggle) {
+  body .loopback-pill {
     background: Canvas !important;
     color: CanvasText !important;
     border: 1px solid CanvasText !important;

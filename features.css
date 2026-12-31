@@ -1,7 +1,7 @@
 /* ==========================================================================
    Quan Way - features.css
    Styles for the new dashboard modules: static banner, leaderboard,
-   scorecard dialog, HNDL visualizer, agent trace, guided tour, migration
+   scorecard dialog, HNDL visualizer, agent trace, migration
    patches, and GitHub Action panel.
 
    Load order: styles.css -> features.css -> liquid-glass.css.
@@ -306,7 +306,6 @@
 .patch-card a:focus-visible,
 .patch-card button:focus-visible,
 .action-details summary:focus-visible,
-.tour-card:focus-visible,
 .scorecard-dialog:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -1565,125 +1564,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   6. Guided tour
-   -------------------------------------------------------------------------- */
-
-.tour-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-}
-
-.tour-spotlight {
-  position: fixed;
-  z-index: 1;
-  border: 2px solid var(--accent);
-  border-radius: 14px;
-  box-shadow: 0 0 0 9999px rgba(2, 5, 10, 0.62);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s ease, top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
-}
-
-.tour-spotlight.is-visible {
-  opacity: 1;
-}
-
-.tour-card {
-  position: fixed;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  width: min(380px, calc(100vw - 24px));
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: rgba(10, 17, 30, 0.94);
-  color: var(--text);
-  box-shadow: var(--shadow);
-  pointer-events: auto;
-}
-
-.tour-card.is-active {
-  animation: tour-card-in 0.2s ease;
-}
-
-@keyframes tour-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.tour-card h3 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.tour-card p {
-  margin: 0;
-  color: var(--text-soft);
-  font-size: 0.86rem;
-  line-height: 1.45;
-}
-
-.tour-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.tour-step-label {
-  color: var(--accent);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.tour-progress-track {
-  height: 6px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: rgba(4, 8, 15, 0.85);
-  overflow: hidden;
-}
-
-.tour-progress {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.tour-progress-fill {
-  width: 0%;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  transition: width 0.12s linear;
-}
-
-.tour-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.tour-actions #tour-skip {
-  margin-right: auto;
-}
-
-/* --------------------------------------------------------------------------
-   7. Migration patches
+   6. Migration patches
    -------------------------------------------------------------------------- */
 
 .patches-list {
@@ -1770,7 +1651,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   8. GitHub Action panel
+   7. GitHub Action panel
    -------------------------------------------------------------------------- */
 
 div.action-block {
@@ -1844,7 +1725,7 @@ pre.action-content-block {
 }
 
 /* --------------------------------------------------------------------------
-   9. Responsive
+   8. Responsive
    -------------------------------------------------------------------------- */
 
 @media (max-width: 1100px) {
@@ -1946,14 +1827,6 @@ pre.action-content-block {
   .leaderboard-table {
     min-width: 960px;
   }
-
-  .tour-actions .btn {
-    flex: 1 1 auto;
-  }
-
-  .tour-actions #tour-skip {
-    margin-right: 0;
-  }
 }
 
 /* Touch targets: 44px minimum on touch devices and narrow screens. */
@@ -1965,7 +1838,6 @@ pre.action-content-block {
   .patch-card-actions .btn,
   .trace-clear-filter,
   .action-links .btn,
-  .tour-actions .btn,
   .hndl-controls .btn,
   .hndl-controls .select,
   .toggle-inline,
@@ -1975,7 +1847,7 @@ pre.action-content-block {
 }
 
 /* --------------------------------------------------------------------------
-   10. Reduced motion and forced colors
+   9. Reduced motion and forced colors
    -------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1987,8 +1859,6 @@ pre.action-content-block {
   }
 
   .score-bar-fill,
-  .tour-spotlight,
-  .tour-progress-fill,
   .trace-node,
   .trace-node-circle,
   .trace-edge,
@@ -1999,10 +1869,6 @@ pre.action-content-block {
   .hndl-stage,
   .select {
     transition: none;
-  }
-
-  .tour-card.is-active {
-    animation: none;
   }
 }
 
@@ -2035,9 +1901,5 @@ pre.action-content-block {
 
   .score-bar-fill {
     background: Highlight;
-  }
-
-  .tour-spotlight {
-    border-color: Highlight;
   }
 }

@@ -5,8 +5,8 @@
    outward into the Keplerian accretion disk.
    Layer 2 (WebGL): a raymarched Schwarzschild (Gargantua) black hole with
    gravitational lensing, a Doppler-beamed fiery accretion disk, a glowing
-   photon ring, and a lensed starfield. Fixed camera (no cursor parallax), a
-   Replay collapse button, and reduced-motion support. */
+   photon ring, and a lensed starfield. Fixed camera (no cursor parallax) and
+   reduced-motion support. */
 (function () {
   "use strict";
 
@@ -759,19 +759,6 @@
     }
   }
 
-  function replay() {
-    if (reducedMotion) return;
-    pulse = 0;
-    elapsed = 0;
-    lastFrameTime = 0;
-    lastRenderNow = 0;
-    tickCount = 0;
-    slowFrames = 0;
-    fastFrames = 0;
-    seedParticles();
-    if (!running) start();
-  }
-
   function renderStatic() {
     stop();
     renderAt(2.11);
@@ -799,8 +786,6 @@
   }
 
   function applyMotionPreference() {
-    var replayBtn = document.getElementById("blackhole-replay");
-    if (replayBtn) replayBtn.hidden = reducedMotion;
     if (reducedMotion) {
       renderStatic();
     } else {
@@ -816,11 +801,6 @@
     seedParticles();
     window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", onVisibility);
-    var replayBtn = document.getElementById("blackhole-replay");
-    if (replayBtn) {
-      replayBtn.addEventListener("click", replay);
-      if (reducedMotion) replayBtn.hidden = true;
-    }
     if (typeof window.matchMedia === "function") {
       var mq = window.matchMedia("(prefers-reduced-motion: reduce)");
       if (typeof mq.addEventListener === "function") {

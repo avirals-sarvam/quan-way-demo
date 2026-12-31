@@ -26,7 +26,6 @@
   <script src="glass.js" defer></script>
   <script src="blackhole-bg.js" defer></script>
   <script src="lazy-loader.js" defer></script>
-  <script src="tour.js" defer></script>
   <script src="app.js" defer></script>
   <link rel="canonical" href="https://avirals-sarvam.github.io/quan-way-demo/">
   <meta property="og:url" content="https://avirals-sarvam.github.io/quan-way-demo/">
@@ -57,9 +56,6 @@
       </nav>
       <div class="topbar-actions">
         <button id="topbar-mic" class="btn btn-secondary glass glass-interactive topbar-btn" type="button" aria-pressed="false" aria-label="Start voice copilot">Mic</button>
-        <button class="btn btn-secondary glass glass-interactive topbar-btn" type="button" data-tour-start aria-label="Start the 60-second guided tour">60s tour</button>
-        <button id="glass-toggle" class="btn btn-secondary glass glass-interactive topbar-btn" type="button" aria-pressed="true" aria-label="Toggle liquid glass">Glass: on</button>
-        <button id="blackhole-replay" class="btn btn-secondary glass glass-interactive topbar-btn" type="button" aria-label="Replay the black hole collapse">Replay collapse</button>
         <span class="loopback-pill" title="Public static demo: recorded previews, no live scans">Public demo</span>
       </div>
     </div>
@@ -74,8 +70,7 @@
       <p class="hero-sub">Scan any public repo read-only, map the crypto blast radius, and get a binary READY or BLOCKED decision with named blockers. Built end-to-end with Sarvam Code.</p>
 
       <div class="hero-actions">
-        <button id="tour-start" class="btn btn-primary glass glass-interactive" type="button" data-tour-start>Take the 60-second tour</button>
-        <a class="btn btn-secondary glass glass-interactive" href="#leaderboard">View the leaderboard</a>
+        <a class="btn btn-primary glass glass-interactive" href="#leaderboard">View the leaderboard</a>
       </div>
 
       <form id="live-scan-form" class="scan-form glass" novalidate>
@@ -496,25 +491,5 @@
   <footer class="site-footer">
     <p>Public static demo: recorded previews of the Quan Way dashboard. No repository content is executed and no client input selects a filesystem path.</p>
   </footer>
-
-  <div id="tour-overlay" class="tour-overlay" hidden>
-    <div class="tour-spotlight" aria-hidden="true"></div>
-    <div id="tour-card" class="tour-card glass" role="dialog" aria-modal="true" aria-labelledby="tour-title">
-      <div class="tour-head">
-        <span id="tour-step-label" class="tour-step-label"></span>
-        <button id="tour-close" class="btn btn-secondary glass glass-interactive" type="button" aria-label="Close tour">Close</button>
-      </div>
-      <h3 id="tour-title"></h3>
-      <p id="tour-text"></p>
-      <div class="tour-progress-track" role="progressbar" aria-label="Tour progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <span id="tour-progress" class="tour-progress"></span>
-      </div>
-      <div class="tour-actions">
-        <button id="tour-prev" class="btn btn-secondary glass glass-interactive" type="button">Back</button>
-        <button id="tour-next" class="btn btn-primary glass glass-interactive" type="button">Next</button>
-        <button id="tour-skip" class="btn btn-secondary glass glass-interactive" type="button">Skip</button>
-      </div>
-    </div>
-  </div>
 </body>
 </html>

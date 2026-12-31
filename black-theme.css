@@ -170,7 +170,6 @@ html body .topbar-inner::before {
 
 html body .panel,
 html body .repo-card,
-html body .tour-card,
 html body .scorecard-dialog,
 html body .static-banner {
   background-color: rgba(8, 8, 8, 0.56) !important;
@@ -204,7 +203,6 @@ html body .site-footer {
 html body .panel::before,
 html body .scan-form::before,
 html body .repo-card::before,
-html body .tour-card::before,
 html body .static-banner::before {
   content: "";
   position: absolute;
@@ -248,7 +246,6 @@ html body .scan-form:is(:hover, :focus-within)::after {
 /* Avoid nested backdrop-filter: children of a glass panel stay translucent. */
 html body .panel .repo-card,
 html body .panel .static-banner,
-html body .panel .tour-card,
 html body .panel .glass:not(.scorecard-dialog) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -561,10 +558,6 @@ html body .scorecard-dialog::backdrop {
   background: rgba(0, 0, 0, 0.82) !important;
 }
 
-html body .tour-overlay {
-  background: rgba(0, 0, 0, 0.82) !important;
-}
-
 html body .skip-link {
   background: #ffffff !important;
   color: #000000 !important;
@@ -817,7 +810,6 @@ html body .hero-stat-sub {
 }
 
 html body .panel,
-html body .tour-card,
 html body .scorecard-dialog {
   border-radius: 24px;
 }
@@ -996,7 +988,6 @@ html[data-glass="off"] body .topbar-inner,
 html[data-glass="off"] body .panel,
 html[data-glass="off"] body .scan-form,
 html[data-glass="off"] body .repo-card,
-html[data-glass="off"] body .tour-card,
 html[data-glass="off"] body .scorecard-dialog,
 html[data-glass="off"] body .static-banner,
 html[data-glass="off"] body .site-footer,
@@ -1013,7 +1004,6 @@ html[data-glass="off"] body .topbar-inner::before,
 html[data-glass="off"] body .panel::before,
 html[data-glass="off"] body .scan-form::before,
 html[data-glass="off"] body .repo-card::before,
-html[data-glass="off"] body .tour-card::before,
 html[data-glass="off"] body .static-banner::before,
 html[data-glass="off"] body .topbar::after,
 html[data-glass="off"] body .scan-form::after,
@@ -1044,7 +1034,6 @@ html[data-glass="off"] body .topnav-tab[aria-selected="true"] {
   html body .panel,
   html body .scan-form,
   html body .repo-card,
-  html body .tour-card,
   html body .scorecard-dialog,
   html body .static-banner,
   html body .site-footer,
@@ -1061,7 +1050,6 @@ html[data-glass="off"] body .topnav-tab[aria-selected="true"] {
   html body .panel::before,
   html body .scan-form::before,
   html body .repo-card::before,
-  html body .tour-card::before,
   html body .static-banner::before,
   html body .topbar::after,
   html body .scan-form::after,
@@ -1093,7 +1081,6 @@ html[data-glass="off"] body .topnav-tab[aria-selected="true"] {
   html body .panel,
   html body .scan-form,
   html body .repo-card,
-  html body .tour-card,
   html body .scorecard-dialog,
   html body .static-banner,
   html body .site-footer,
@@ -1113,7 +1100,6 @@ html[data-glass="off"] body .topnav-tab[aria-selected="true"] {
   html body .panel::before,
   html body .scan-form::before,
   html body .repo-card::before,
-  html body .tour-card::before,
   html body .static-banner::before,
   html body .topbar::after,
   html body .scan-form::after,

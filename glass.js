@@ -5,7 +5,6 @@
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "quanway-glass";
   var GLASS_ON = "on";
   var GLASS_OFF = "off";
 
@@ -36,57 +35,15 @@
   var transparencyQuery = safeMatchMedia("(prefers-reduced-transparency: reduce)");
   var reducedTransparency = !!(transparencyQuery && transparencyQuery.matches);
 
-  function readStoredState() {
-    try {
-      var value = window.localStorage.getItem(STORAGE_KEY);
-      return value === GLASS_ON || value === GLASS_OFF ? value : null;
-    } catch (err) {
-      return null;
-    }
-  }
-
-  function writeStoredState(state) {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, state);
-    } catch (err) {
-      /* Storage can be unavailable (private mode, file://); the toggle still works. */
-    }
-  }
-
-  function applyGlassState(state, persist) {
-    var root = document.documentElement;
-    root.dataset.glass = state;
-    var toggle = document.getElementById("glass-toggle");
-    if (toggle) {
-      var isOn = state === GLASS_ON;
-      toggle.setAttribute("aria-pressed", isOn ? "true" : "false");
-      toggle.textContent = isOn ? "Glass: on" : "Glass: off";
-    }
-    if (persist) {
-      writeStoredState(state);
-    }
+  function applyGlassState(state) {
+    document.documentElement.dataset.glass = state;
   }
 
   function initialGlassState() {
     if (!supportsBackdrop) {
       return GLASS_OFF;
     }
-    var stored = readStoredState();
-    if (stored) {
-      return stored;
-    }
     return reducedTransparency ? GLASS_OFF : GLASS_ON;
-  }
-
-  function setupToggle() {
-    var toggle = document.getElementById("glass-toggle");
-    if (!toggle) {
-      return;
-    }
-    toggle.addEventListener("click", function () {
-      var current = document.documentElement.dataset.glass === GLASS_ON ? GLASS_ON : GLASS_OFF;
-      applyGlassState(current === GLASS_ON ? GLASS_OFF : GLASS_ON, true);
-    });
   }
 
   function setupPointerIllumination() {
@@ -189,8 +146,7 @@
   }
 
   function init() {
-    applyGlassState(initialGlassState(), false);
-    setupToggle();
+    applyGlassState(initialGlassState());
     setupPointerIllumination();
     setupScrolledHeader();
     setupMotionPreference();
