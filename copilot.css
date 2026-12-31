@@ -31,6 +31,28 @@
   gap: 8px;
 }
 
+.copilot-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.copilot-prompt {
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: left;
+  max-width: 100%;
+}
+
+.copilot-prompt:focus-visible {
+  outline: 2px solid var(--accent, #ffffff);
+  outline-offset: 2px;
+}
+
 .copilot-waveform {
   display: none;
   width: 100%;
@@ -132,9 +154,19 @@
 
 .intel-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin-top: 12px;
+}
+
+.intel-grid > * {
+  min-width: 0;
+}
+
+@media (max-width: 1000px) {
+  .intel-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .intel-card {

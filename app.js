@@ -282,6 +282,12 @@
         runAudit(repoId);
         return;
       }
+      const scanBtn = target.closest(".live-scan-btn");
+      if (scanBtn) {
+        if (scanBtn.disabled) return;
+        runCardLiveScan(repoId, scanBtn.dataset.url || ("https://github.com/" + repoId));
+        return;
+      }
       selectRepo(repoId);
     });
   }
@@ -295,6 +301,11 @@
       const card = el("article", "repo-card");
       card.dataset.repoId = repo.id;
       card.dataset.decision = repo.decision || "UNKNOWN";
+      card.dataset.status = repo.status || "";
+      card.dataset.search = [repo.id, repo.category, repo.ecosystem, repo.decision, repo.status]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
 
       const head = el("div", "repo-card-head");
       head.appendChild(el("h3", null, repo.id));
@@ -334,20 +345,285 @@
       detailsBtn.type = "button";
       actions.appendChild(detailsBtn);
 
-      const auditBtn = el("button", "btn btn-primary audit-btn", "Audit now");
-      auditBtn.type = "button";
-      auditBtn.dataset.repoId = repo.id;
       if (repo.status === "catalog_only") {
-        auditBtn.disabled = true;
-        auditBtn.dataset.catalogOnly = "true";
-        auditBtn.title = "Catalog-only entries are not scanned.";
+        const scanBtn = el("button", "btn btn-primary live-scan-btn", "Live Scan");
+        scanBtn.type = "button";
+        scanBtn.dataset.repoId = repo.id;
+        scanBtn.dataset.url = "https://github.com/" + repo.id;
+        actions.appendChild(scanBtn);
+      } else {
+        const auditBtn = el("button", "btn btn-primary audit-btn", "Audit now");
+        auditBtn.type = "button";
+        auditBtn.dataset.repoId = repo.id;
+        actions.appendChild(auditBtn);
       }
-      actions.appendChild(auditBtn);
       foot.appendChild(actions);
       card.appendChild(foot);
 
+      const status = el("div", "repo-status repo-card-status");
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      status.hidden = true;
+      card.appendChild(status);
+
       container.appendChild(card);
     }
+    applyRepoFilters();
+    applyAllRepoStatuses();
+  }
+
+  let repoFilter = "all";
+  let repoQuery = "";
+  const repoStatuses = {};
+  let drawerReturnFocus = null;
+
+  function updateRepoFilterButtons() {
+    const buttons = document.querySelectorAll(".repo-filter");
+    for (const btn of buttons) {
+      const active = btn.dataset.repoFilter === repoFilter;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+  }
+
+  function applyRepoFilters() {
+    const container = document.getElementById("repo-cards");
+    if (!container) return;
+    const cards = Array.from(container.querySelectorAll(".repo-card"));
+    const query = repoQuery.trim().toLowerCase();
+    let shown = 0;
+    for (const card of cards) {
+      const decision = (card.dataset.decision || "").toUpperCase();
+      const status = card.dataset.status || "";
+      let match = true;
+      if (repoFilter === "blocked") match = decision === "BLOCKED";
+      else if (repoFilter === "ready") match = decision === "READY";
+      else if (repoFilter === "catalog") match = status === "catalog_only";
+      if (match && query) {
+        const haystack = (card.dataset.search || card.textContent || "").toLowerCase();
+        match = haystack.indexOf(query) !== -1;
+      }
+      card.hidden = !match;
+      if (match) shown += 1;
+    }
+    const empty = document.getElementById("repo-empty");
+    if (empty) {
+      empty.hidden = shown !== 0 || cards.length === 0;
+      empty.textContent = query
+        ? "No repositories match \"" + repoQuery.trim() + "\"."
+        : "No repositories match this filter.";
+    }
+    const count = document.getElementById("repo-filter-count");
+    if (count) count.textContent = "Showing " + shown + " of " + cards.length;
+  }
+
+  function updateStatusNode(node, state) {
+    if (!node) return;
+    node.classList.remove("is-busy", "is-ok", "is-error", "is-warn");
+    clear(node);
+    if (!state || !state.message) {
+      node.hidden = true;
+      return;
+    }
+    node.hidden = false;
+    if (state.kind) node.classList.add("is-" + state.kind);
+    if (state.busy) {
+      node.classList.add("is-busy");
+      const bar = el("span", "repo-progress");
+      bar.setAttribute("aria-hidden", "true");
+      node.appendChild(bar);
+    }
+    node.appendChild(el("span", "repo-status-text", state.message));
+  }
+
+  function applyRepoStatus(repoId) {
+    const state = repoStatuses[repoId];
+    const cards = document.querySelectorAll(".repo-card");
+    for (const card of cards) {
+      if (card.dataset.repoId !== repoId) continue;
+      updateStatusNode(card.querySelector(".repo-card-status"), state);
+    }
+    if (selectedRepoId === repoId) {
+      updateStatusNode(document.querySelector("#repo-detail .detail-audit-status"), state);
+    }
+  }
+
+  function applyAllRepoStatuses() {
+    for (const repoId of Object.keys(repoStatuses)) applyRepoStatus(repoId);
+  }
+
+  function setRepoStatus(repoId, message, kind, busy) {
+    repoStatuses[repoId] = { message: message || "", kind: kind || "", busy: !!busy };
+    applyRepoStatus(repoId);
+  }
+
+  function liveScanSummaryMessage(payload, fallbackId) {
+    const id = (payload.repo && payload.repo.id) || fallbackId;
+    return (
+      (payload.replay ? "Recorded preview for " : "Scan complete for ") + id + ": " +
+      (payload.decision || "UNKNOWN") +
+      " (score " + (payload.score === null || payload.score === undefined ? "-" : payload.score) +
+      ", " + fmtNum(payload.blockers_count) + " blockers, " + fmtNum(payload.findings_count) + " findings)."
+    );
+  }
+
+  function setLiveScanBusy(repoId, busy) {
+    const buttons = document.querySelectorAll(".live-scan-btn");
+    for (const btn of buttons) {
+      if (btn.dataset.repoId !== repoId) continue;
+      if (busy) {
+        if (!btn.dataset.idleLabel) btn.dataset.idleLabel = btn.textContent;
+        btn.textContent = "Scanning...";
+        btn.disabled = true;
+        btn.classList.add("is-busy");
+        btn.setAttribute("aria-busy", "true");
+      } else {
+        btn.textContent = btn.dataset.idleLabel || "Live Scan";
+        btn.disabled = false;
+        btn.classList.remove("is-busy");
+        btn.removeAttribute("aria-busy");
+      }
+    }
+  }
+
+  function runCardLiveScan(repoId, url) {
+    if (liveScanInProgress) {
+      setRepoStatus(repoId, "A live scan is already running. Wait for it to finish.", "error", false);
+      return;
+    }
+    setLiveScanBusy(repoId, true);
+    setRepoStatus(repoId, "Cloning and scanning " + url + " read-only...", "busy", true);
+    startLiveScan(url, { reveal: true })
+      .then(function (payload) {
+        if (payload && payload.decision) {
+          setRepoStatus(repoId, liveScanSummaryMessage(payload, repoId), payload.decision === "READY" ? "ok" : "warn", false);
+        }
+      })
+      .catch(function (err) {
+        setRepoStatus(repoId, "Live scan failed for " + repoId + ": " + err.message, "error", false);
+      })
+      .finally(function () {
+        setLiveScanBusy(repoId, false);
+      });
+  }
+
+  function runDrawerLiveScan(repoId, url) {
+    if (liveScanInProgress) {
+      setRepoStatus(repoId, "A live scan is already running. Wait for it to finish.", "error", false);
+      return;
+    }
+    setLiveScanBusy(repoId, true);
+    setRepoStatus(repoId, "Cloning and scanning " + url + " read-only...", "busy", true);
+    startLiveScan(url, { reveal: true })
+      .then(function (payload) {
+        if (payload && payload.decision) {
+          setRepoStatus(repoId, liveScanSummaryMessage(payload, repoId), payload.decision === "READY" ? "ok" : "warn", false);
+          closeRepoDrawer();
+        }
+      })
+      .catch(function (err) {
+        setRepoStatus(repoId, "Live scan failed for " + repoId + ": " + err.message, "error", false);
+      })
+      .finally(function () {
+        setLiveScanBusy(repoId, false);
+      });
+  }
+
+  function openRepoDrawer() {
+    const drawer = document.getElementById("repo-drawer");
+    if (!drawer) return;
+    if (drawer.hidden) {
+      drawerReturnFocus = document.activeElement;
+      drawer.hidden = false;
+      drawer.setAttribute("aria-hidden", "false");
+      document.documentElement.classList.add("drawer-open");
+      window.requestAnimationFrame(function () {
+        drawer.classList.add("is-open");
+      });
+    }
+    const panel = document.getElementById("repo-detail");
+    if (panel && typeof panel.focus === "function") {
+      panel.focus({ preventScroll: true });
+    }
+  }
+
+  function closeRepoDrawer() {
+    const drawer = document.getElementById("repo-drawer");
+    if (!drawer || drawer.hidden) return;
+    drawer.classList.remove("is-open");
+    drawer.hidden = true;
+    drawer.setAttribute("aria-hidden", "true");
+    document.documentElement.classList.remove("drawer-open");
+    selectedRepoId = null;
+    const selected = document.querySelectorAll(".repo-card.selected");
+    for (const card of selected) card.classList.remove("selected");
+    if (window.location.hash.indexOf("#repo=") === 0) {
+      history.replaceState(null, "", "#repositories");
+    }
+    if (drawerReturnFocus && typeof drawerReturnFocus.focus === "function") {
+      drawerReturnFocus.focus({ preventScroll: true });
+    }
+    drawerReturnFocus = null;
+  }
+
+  function wireRepoBrowser() {
+    const search = document.getElementById("repo-search");
+    if (search) {
+      search.addEventListener("input", function () {
+        repoQuery = search.value || "";
+        applyRepoFilters();
+      });
+    }
+    const filters = document.getElementById("repo-filters");
+    if (filters) {
+      filters.addEventListener("click", function (event) {
+        const target = event.target;
+        if (!target || typeof target.closest !== "function") return;
+        const btn = target.closest(".repo-filter");
+        if (!btn) return;
+        repoFilter = btn.dataset.repoFilter || "all";
+        updateRepoFilterButtons();
+        applyRepoFilters();
+      });
+    }
+    const drawer = document.getElementById("repo-drawer");
+    if (drawer) {
+      drawer.addEventListener("click", function (event) {
+        const target = event.target;
+        if (!target || typeof target.closest !== "function") return;
+        if (target.closest("[data-drawer-close]")) {
+          closeRepoDrawer();
+          return;
+        }
+        const auditBtn = target.closest(".audit-btn");
+        if (auditBtn) {
+          if (auditBtn.disabled) return;
+          runAudit(auditBtn.dataset.repoId || selectedRepoId);
+          return;
+        }
+        const scanBtn = target.closest(".live-scan-btn");
+        if (scanBtn) {
+          if (scanBtn.disabled) return;
+          const repoId = scanBtn.dataset.repoId || selectedRepoId;
+          runDrawerLiveScan(repoId, scanBtn.dataset.url || ("https://github.com/" + repoId));
+          return;
+        }
+        const fixBtn = target.closest(".fix-loop-btn");
+        if (fixBtn) {
+          if (fixBtn.disabled) return;
+          runDrawerFixLoop(fixBtn.dataset.repoId || selectedRepoId, fixBtn);
+          return;
+        }
+      });
+    }
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      const node = document.getElementById("repo-drawer");
+      if (node && !node.hidden) {
+        event.preventDefault();
+        closeRepoDrawer();
+      }
+    });
   }
 
   function renderLimits(limits) {
@@ -582,7 +858,9 @@
 
     const head = el("div", "detail-head");
     const titleWrap = el("div", "detail-title");
-    titleWrap.appendChild(el("h3", null, repo.id || "Repository"));
+    const title = el("h3", null, repo.id || "Repository");
+    title.id = "repo-detail-title";
+    titleWrap.appendChild(title);
     const badges = el("div", "badge-row");
     if (report) {
       badges.appendChild(badge(report.release_decision || "UNKNOWN", decisionKind(report.release_decision)));
@@ -594,28 +872,49 @@
     titleWrap.appendChild(badges);
     head.appendChild(titleWrap);
 
-    const auditBtn = el("button", "btn btn-primary audit-btn", "Audit now");
-    auditBtn.type = "button";
-    auditBtn.dataset.repoId = repo.id;
+    const headActions = el("div", "detail-head-actions");
     if (repo.status === "catalog_only") {
-      auditBtn.disabled = true;
-      auditBtn.dataset.catalogOnly = "true";
-      auditBtn.title = "Catalog-only entries are not scanned.";
+      const scanBtn = el("button", "btn btn-primary live-scan-btn", "Live Scan");
+      scanBtn.type = "button";
+      scanBtn.dataset.repoId = repo.id;
+      scanBtn.dataset.url = "https://github.com/" + repo.id;
+      headActions.appendChild(scanBtn);
     } else {
-      auditBtn.addEventListener("click", function () {
-        runAudit(repo.id);
-      });
+      const auditBtn = el("button", "btn btn-primary audit-btn", "Audit now");
+      auditBtn.type = "button";
+      auditBtn.dataset.repoId = repo.id;
+      headActions.appendChild(auditBtn);
     }
-    head.appendChild(auditBtn);
+    const closeBtn = el("button", "btn btn-secondary detail-close", "Close");
+    closeBtn.type = "button";
+    closeBtn.dataset.drawerClose = "true";
+    closeBtn.setAttribute("aria-label", "Close repository details");
+    headActions.appendChild(closeBtn);
+    head.appendChild(headActions);
     container.appendChild(head);
 
+    const detailStatus = el("div", "repo-status detail-audit-status");
+    detailStatus.setAttribute("role", "status");
+    detailStatus.setAttribute("aria-live", "polite");
+    detailStatus.hidden = true;
+    container.appendChild(detailStatus);
+    updateStatusNode(detailStatus, repoStatuses[repo.id]);
+
     if (!report) {
-      container.appendChild(el("p", "muted", "No audit report found under artifacts/audits/ for this repository."));
+      container.appendChild(
+        el(
+          "p",
+          "muted",
+          repo.status === "catalog_only"
+            ? "Catalog-only entry. Run a Live Scan to clone and scan it read-only."
+            : "No audit report found under artifacts/audits/ for this repository."
+        )
+      );
       if (migration) container.appendChild(renderMigrationArtifact(migration));
       return;
     }
 
-    const stats = el("div", "detail-grid");
+    const stats = el("div", "detail-grid detail-grid--6");
     stats.appendChild(statBox("Decision", badge(report.release_decision || "UNKNOWN", decisionKind(report.release_decision))));
     stats.appendChild(statBox("Score (sort key)", String(report.score)));
     stats.appendChild(statBox("Blockers", fmtNum((report.blockers || []).length)));
@@ -623,6 +922,11 @@
     stats.appendChild(statBox("Commit", repo.commit ? shortHash(repo.commit) : "-"));
     stats.appendChild(statBox("Report ID", shortHash(report.report_id)));
     container.appendChild(stats);
+
+    const decision = report.release_decision || "UNKNOWN";
+    if (decision === "BLOCKED" || repo.id === "golang-jwt/jwt" || repo.id === "legacy-go-jwt-service" || repo.id === "ONDC-Official/ondc-crypto-sdk-go") {
+      container.appendChild(renderFixLoopSection(repo, report));
+    }
 
     const graphSection = el("div", "detail-graph");
     graphSection.appendChild(el("h4", null, "Blast radius"));
@@ -713,7 +1017,6 @@
     const buttons = document.querySelectorAll(".audit-btn");
     for (const btn of buttons) {
       if (btn.dataset.repoId !== repoId) continue;
-      if (btn.dataset.catalogOnly === "true") continue;
       if (busy) {
         if (!btn.dataset.idleLabel) btn.dataset.idleLabel = btn.textContent;
         btn.textContent = "Auditing...";
@@ -732,17 +1035,13 @@
   function runAudit(repoId) {
     if (auditInProgress) {
       setAuditStatus("An audit is already running. Wait for it to finish.", "error");
+      setRepoStatus(repoId, "An audit is already running. Wait for it to finish.", "error", false);
       return;
     }
     auditInProgress = true;
     setAuditBusy(repoId, true);
     setAuditStatus("Auditing " + repoId + "...", "busy");
-
-    if (selectedRepoId !== repoId) {
-      selectRepo(repoId).then(function () {
-        if (auditInProgress) setAuditBusy(repoId, true);
-      });
-    }
+    setRepoStatus(repoId, "Auditing " + repoId + "...", "busy", true);
 
     fetch("/api/audit", {
       method: "POST",
@@ -765,17 +1064,19 @@
           });
       })
       .then(function (result) {
-        setAuditStatus(
+        const summary =
           (result.replay ? "Recorded preview: audit complete for " : "Audit complete for ") + repoId + ": " + (result.decision || "UNKNOWN") +
-            " (score " + (result.score === null || result.score === undefined ? "-" : result.score) + ").",
-          "ok"
-        );
+          " (score " + (result.score === null || result.score === undefined ? "-" : result.score) + ").";
+        setAuditStatus(summary, "ok");
+        setRepoStatus(repoId, summary, "ok", false);
         return loadOverview().then(function () {
-          return selectRepo(repoId);
+          if (selectedRepoId === repoId) return selectRepo(repoId);
+          return null;
         });
       })
       .catch(function (err) {
         setAuditStatus("Audit failed for " + repoId + ": " + err.message, "error");
+        setRepoStatus(repoId, "Audit failed for " + repoId + ": " + err.message, "error", false);
       })
       .finally(function () {
         auditInProgress = false;
@@ -793,12 +1094,14 @@
     clear(container);
     container.hidden = false;
     container.appendChild(el("p", "muted", "Loading " + repoId + "..."));
+    openRepoDrawer();
     return fetch("/api/repos/" + encodeURIComponent(repoId))
       .then(function (response) {
         if (!response.ok) throw new Error("HTTP " + response.status);
         return response.json();
       })
       .then(function (detail) {
+        if (selectedRepoId !== repoId) return detail;
         renderRepoDetail(detail);
         if (window.location.hash !== "#repo=" + encodeURIComponent(repoId)) {
           history.replaceState(null, "", "#repo=" + encodeURIComponent(repoId));
@@ -806,6 +1109,7 @@
         return detail;
       })
       .catch(function (err) {
+        if (selectedRepoId !== repoId) return;
         clear(container);
         container.appendChild(errorBox("Could not load repository detail: " + err.message));
       });
@@ -846,7 +1150,7 @@
       container.appendChild(el("p", "muted", "Formal report is not available."));
       return;
     }
-    const stats = el("div", "detail-grid");
+    const stats = el("div", "detail-grid detail-grid--7");
     stats.appendChild(statBox("Status", badge(formal.status || "-", statusKind(formal.status))));
     stats.appendChild(statBox("States checked", fmtNum(formal.states_checked)));
     stats.appendChild(statBox("Transitions checked", fmtNum(formal.transitions_checked)));
@@ -887,7 +1191,7 @@
       container.appendChild(el("p", "muted", "Workflow artifacts are not available."));
       return;
     }
-    const stats = el("div", "detail-grid");
+    const stats = el("div", "detail-grid detail-grid--5");
     stats.appendChild(statBox("Workflow", workflow.name || "-"));
     stats.appendChild(statBox("Visualizer status", badge(workflow.status || "-", statusKind(workflow.status))));
     stats.appendChild(statBox("Local compiler graph hash", shortHash(workflow.local_compiler_graph_hash)));
@@ -930,7 +1234,7 @@
     }
     // /api/migrations nests the summary; /api/overview returns the flat summary.
     const summary = migrations.summary || migrations;
-    const stats = el("div", "detail-grid");
+    const stats = el("div", "detail-grid detail-grid--3");
     stats.appendChild(statBox("Go version", summary.go_version || "-"));
     stats.appendChild(statBox("All tests passed", summary.all_tests_passed === undefined || summary.all_tests_passed === null ? "-" : String(summary.all_tests_passed)));
     stats.appendChild(statBox("All after READY", summary.all_after_ready === undefined || summary.all_after_ready === null ? "-" : String(summary.all_after_ready)));
@@ -982,7 +1286,7 @@
     // /api/receipts nests the manifest and rows; /api/overview returns the flat manifest.
     const manifest = receipts.manifest || receipts;
     const totals = manifest.totals || {};
-    const stats = el("div", "detail-grid");
+    const stats = el("div", "detail-grid detail-grid--6");
     stats.appendChild(statBox("Receipts", fmtNum(manifest.receipt_count)));
     stats.appendChild(statBox("Chain valid", manifest.chain_valid === undefined || manifest.chain_valid === null ? "-" : String(manifest.chain_valid)));
     stats.appendChild(statBox("Total tokens", fmtNum(totals.total_tokens)));
@@ -1375,7 +1679,7 @@
     liveScanGraph = payload.blast_radius || null;
     liveScanFilter = null;
 
-    const stats = el("div", "detail-grid");
+    const stats = el("div", "detail-grid detail-grid--7");
     stats.appendChild(statBox("Decision", badge(decision, decisionKind(decision))));
     stats.appendChild(statBox("Score (sort key)", payload.score === null || payload.score === undefined ? "-" : String(payload.score)));
     stats.appendChild(statBox("Blockers", fmtNum(payload.blockers_count)));
@@ -1402,8 +1706,11 @@
     result.hidden = false;
   }
 
-  function startLiveScan(rawUrl) {
-    if (liveScanInProgress) return;
+  function startLiveScan(rawUrl, options) {
+    const opts = options || {};
+    if (liveScanInProgress) {
+      return Promise.reject(new Error("A live scan is already running."));
+    }
     const url = (rawUrl || "").trim();
     const status = document.getElementById("live-scan-status");
     const button = document.getElementById("live-scan-button");
@@ -1413,7 +1720,7 @@
     if (!url) {
       setStatus(status, "Enter a public GitHub repository URL such as https://github.com/owner/repo.", "error");
       if (input) input.focus();
-      return;
+      return Promise.reject(new Error("Enter a public GitHub repository URL."));
     }
 
     liveScanInProgress = true;
@@ -1427,7 +1734,7 @@
     if (result) result.hidden = true;
     setStatus(status, "Cloning and scanning " + url + " read-only...", "busy");
 
-    fetchJson("/api/live-scan", {
+    return fetchJson("/api/live-scan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url: url }),
@@ -1444,9 +1751,19 @@
             " findings) in " + fmtDuration(payload.duration_ms) + ".",
           kind
         );
+        if (opts.reveal && result) {
+          activateView("scan", { scroll: false });
+          try {
+            result.scrollIntoView({ behavior: "smooth", block: "start" });
+          } catch (err) {
+            result.scrollIntoView();
+          }
+        }
+        return payload;
       })
       .catch(function (err) {
         setStatus(status, "Scan failed: " + err.message, "error");
+        throw err;
       })
       .finally(function () {
         liveScanInProgress = false;
@@ -2038,6 +2355,466 @@
   }
 
   // ------------------------------------------------------------------
+  // Sandboxed auto-fix and retest
+  // ------------------------------------------------------------------
+
+  let fixLoopInProgress = false;
+
+  function renderDiffBlock(container, text, limit) {
+    clear(container);
+    if (typeof text !== "string" || !text) {
+      container.appendChild(el("p", "muted", "No diff text available."));
+      return;
+    }
+    const lines = text.split("\n");
+    if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+    const total = lines.length;
+    const cap = typeof limit === "number" && limit > 0 ? limit : 400;
+    let showAll = total <= cap;
+    const viewer = el("div", "diff-viewer");
+    viewer.tabIndex = 0;
+    viewer.setAttribute("aria-label", "Fix diff");
+    const more = el("div", "diff-more");
+    container.appendChild(viewer);
+    container.appendChild(more);
+
+    function draw() {
+      clear(viewer);
+      clear(more);
+      const count = showAll ? total : Math.min(total, cap);
+      for (let i = 0; i < count; i++) {
+        const line = lines[i];
+        viewer.appendChild(el("div", "diff-line " + diffLineClass(line), line === "" ? " " : line));
+      }
+      if (total > cap) {
+        if (!showAll) {
+          more.appendChild(el("span", "muted", "Showing first " + cap + " of " + fmtNum(total) + " lines."));
+          const btn = el("button", "btn btn-secondary btn-sm", "Show full diff (" + fmtNum(total) + " lines)");
+          btn.type = "button";
+          btn.addEventListener("click", function () {
+            showAll = true;
+            draw();
+          });
+          more.appendChild(btn);
+        } else {
+          more.appendChild(el("span", "muted", "Showing all " + fmtNum(total) + " lines."));
+          const btn = el("button", "btn btn-secondary btn-sm", "Collapse to first " + cap + " lines");
+          btn.type = "button";
+          btn.addEventListener("click", function () {
+            showAll = false;
+            draw();
+            viewer.scrollTop = 0;
+          });
+          more.appendChild(btn);
+        }
+      }
+    }
+    draw();
+  }
+
+  function fixLoopKindBadge(payload) {
+    if (payload.kind === "real_repo") return badge("real public repo", "ready");
+    if (payload.kind === "generated_plan") return badge("generated plan (not executed)", "warn");
+    if (payload.fixture) return badge("fixture", "unknown");
+    return badge(payload.sandboxed ? "sandboxed" : "patch", "info");
+  }
+
+  function renderFixLoopResult(payload, container) {
+    if (!container) return;
+    clear(container);
+    if (!payload || payload.error) {
+      const detail = payload && (payload.detail || payload.error);
+      container.appendChild(errorBox("Fix-and-retest failed: " + (detail || "unknown error")));
+      return;
+    }
+    if (payload.available === false) {
+      container.appendChild(el("p", "muted", payload.message || "No fix-and-retest result is available."));
+      return;
+    }
+
+    const verdict = payload.verdict || {};
+    const before = payload.before || {};
+    const after = payload.after || {};
+    const diff = payload.diff || {};
+
+    const head = el("div", "diff-head");
+    head.appendChild(
+      el(
+        "h3",
+        "block-title",
+        payload.kind === "generated_plan"
+          ? "Honest migration plan"
+          : payload.kind === "real_repo"
+            ? "Verified migration patch"
+            : "Sandboxed auto-fix and retest"
+      )
+    );
+    if (payload.replay) head.appendChild(badge("recorded replay", "info"));
+    else head.appendChild(badge("live", "ready"));
+    head.appendChild(fixLoopKindBadge(payload));
+    if (payload.sandboxed) head.appendChild(badge("sandboxed", "ready"));
+    if (verdict.before) head.appendChild(badge("before: " + verdict.before, decisionKind(verdict.before)));
+    if (verdict.after) head.appendChild(badge("after: " + verdict.after, decisionKind(verdict.after)));
+    if (verdict.fixed) head.appendChild(badge("fixed", "ready"));
+    else if (payload.kind === "generated_plan") head.appendChild(badge("not fixed", "blocked"));
+    container.appendChild(head);
+
+    const stats = [];
+    stats.push(statBox("Before", badge(verdict.before || before.decision || "UNKNOWN", decisionKind(verdict.before || before.decision))));
+    stats.push(statBox("After", badge(verdict.after || after.decision || "UNKNOWN", decisionKind(verdict.after || after.decision))));
+    if (after.build && typeof after.build.passed === "boolean") {
+      stats.push(statBox("Build", badge(after.build.passed ? "passed" : "failed", after.build.passed ? "ready" : "blocked")));
+    } else if (payload.kind === "generated_plan") {
+      stats.push(statBox("Build", badge("not run", "muted")));
+    }
+    if (after.exploit && typeof after.exploit.passed === "boolean") {
+      stats.push(statBox("Tests", fmtNum(after.exploit.passed_count) + " / " + fmtNum(after.exploit.tests_total) + " passed"));
+      stats.push(statBox("Exploit", badge(after.exploit.passed ? "blocked" : "still works", after.exploit.passed ? "ready" : "blocked")));
+    } else if (Array.isArray(payload.test_runs) && payload.test_runs.length) {
+      let passed = 0;
+      let failed = 0;
+      for (const run of payload.test_runs) {
+        passed += Number(run.passed) || 0;
+        failed += Number(run.failed) || 0;
+      }
+      stats.push(statBox("Tests", fmtNum(passed) + " passed" + (failed ? ", " + fmtNum(failed) + " failed" : "")));
+    } else if (payload.kind === "generated_plan") {
+      stats.push(statBox("Tests", badge("not run", "muted")));
+    }
+    if (typeof payload.verified === "boolean") {
+      stats.push(statBox("Verified", badge(payload.verified ? "yes" : "no", payload.verified ? "ready" : "muted")));
+    }
+    if (typeof payload.executed === "boolean") {
+      stats.push(statBox("Executed", badge(payload.executed ? "yes" : "no", payload.executed ? "ready" : "muted")));
+    }
+    if (typeof payload.duration_ms === "number") {
+      stats.push(statBox("Duration", fmtDuration(payload.duration_ms)));
+    }
+    if (stats.length) {
+      const grid = el("div", "detail-grid detail-grid--" + Math.min(7, Math.max(3, stats.length)));
+      for (const box of stats) grid.appendChild(box);
+      container.appendChild(grid);
+    }
+
+    if (payload.kind === "generated_plan") {
+      container.appendChild(el("p", "fix-loop-note", payload.note || "Generated migration plan only. This repository was not modified, built, or tested."));
+    } else if (payload.note) {
+      container.appendChild(el("p", "muted", payload.note));
+    }
+
+    const beforeBuild = before.build;
+    const afterBuild = after.build;
+    if (beforeBuild || afterBuild) {
+      container.appendChild(el("h4", null, "Build proof"));
+      const rows = [];
+      for (const [phase, build] of [["before", beforeBuild], ["after", afterBuild]]) {
+        if (!build) continue;
+        rows.push([
+          phase,
+          build.command || "go build ./...",
+          build.passed ? "pass" : "fail",
+          build.returncode === null || build.returncode === undefined ? "-" : String(build.returncode),
+          typeof build.duration_ms === "number" ? fmtDuration(build.duration_ms) : "-",
+          (build.problems || []).join("; ") || "-",
+        ]);
+      }
+      container.appendChild(buildTable(["phase", "command", "result", "exit", "duration", "problems"], rows));
+    }
+
+    const beforeExploit = before.exploit;
+    const afterExploit = after.exploit;
+    if (beforeExploit || afterExploit) {
+      container.appendChild(el("h4", null, "Test proof"));
+      const rows = [];
+      for (const [phase, run] of [["before", beforeExploit], ["after", afterExploit]]) {
+        if (!run) continue;
+        rows.push([
+          phase,
+          fmtNum(run.passed_count),
+          fmtNum(run.failed_count),
+          fmtNum(run.skipped_count),
+          fmtNum(run.tests_total),
+          run.passed ? "yes" : "no",
+          typeof run.duration_ms === "number" ? fmtDuration(run.duration_ms) : "-",
+        ]);
+      }
+      container.appendChild(buildTable(["phase", "passed", "failed", "skipped", "total", "exploit blocked", "duration"], rows));
+
+      const exploitList = el("ul", "fix-loop-exploit-list");
+      for (const [phase, run] of [["before", beforeExploit], ["after", afterExploit]]) {
+        if (!run || !Array.isArray(run.exploit_tests)) continue;
+        for (const test of run.exploit_tests) {
+          const item = el("li");
+          item.appendChild(badge(phase + ": " + (test.status || "unknown"), test.status === "pass" ? "ready" : "blocked"));
+          item.appendChild(document.createTextNode(" " + (test.test || "exploit test")));
+          exploitList.appendChild(item);
+        }
+      }
+      if (exploitList.childNodes.length) container.appendChild(exploitList);
+
+      const problems = [];
+      for (const [phase, run] of [["before", beforeExploit], ["after", afterExploit]]) {
+        if (!run) continue;
+        for (const problem of run.problems || []) problems.push(phase + ": " + problem);
+      }
+      if (problems.length) {
+        const list = el("ul", "fix-loop-problems");
+        for (const problem of problems) list.appendChild(el("li", null, problem));
+        container.appendChild(list);
+      }
+    }
+
+    if (Array.isArray(payload.test_runs) && payload.test_runs.length) {
+      container.appendChild(el("h4", null, "Recorded offline test runs"));
+      const rows = payload.test_runs.map(function (run) {
+        return [
+          run.command || "-",
+          run.tags || "(default)",
+          String(run.passed),
+          String(run.failed),
+          String(run.skipped),
+          run.exit_code === 0 ? "pass" : "fail",
+        ];
+      });
+      container.appendChild(buildTable(["command", "tags", "passed", "failed", "skipped", "exit"], rows));
+    }
+
+    if (Array.isArray(payload.rules) && payload.rules.length) {
+      container.appendChild(el("h4", null, "Rules to address"));
+      const rows = payload.rules.map(function (rule) {
+        return [
+          rule.rule_id || "-",
+          rule.severity || "-",
+          fmtNum(rule.count),
+          rule.remediation || "-",
+          (rule.files || []).slice(0, 3).join(", ") || "-",
+        ];
+      });
+      container.appendChild(buildTable(["rule", "severity", "findings", "remediation", "example locations"], rows));
+    }
+
+    if (diff && typeof diff.text === "string" && diff.text) {
+      container.appendChild(el("h4", null, diff.patch_kind === "plan" ? "Generated migration plan (not a diff to apply)" : "Unified diff"));
+      container.appendChild(kvList([
+        ["Files", (diff.files || []).join(", ") || "-"],
+        ["SHA-256", diff.sha256 || "-"],
+        ["Go mod bump", diff.go_mod_bump || "-"],
+        ["Dependency bump", diff.dependency_bump || "-"],
+        ["Applyable", diff.applyable === false ? "no (plan only)" : "yes"],
+        ["Truncated", diff.truncated ? "yes" : "no"],
+      ]));
+      const diffWrap = el("div", "fix-loop-diff");
+      container.appendChild(diffWrap);
+      renderDiffBlock(diffWrap, diff.text, 400);
+    }
+
+    if (Array.isArray(payload.rounds) && payload.rounds.length) {
+      container.appendChild(el("h4", null, "Rounds"));
+      const rows = payload.rounds.map(function (round) {
+        return [
+          String(round.round),
+          round.phase || "-",
+          round.exploit_passed ? "pass" : "fail",
+          round.build_passed === undefined ? "-" : (round.build_passed ? "pass" : "fail"),
+          round.scan_decision || "-",
+          round.fixed === undefined ? "-" : (round.fixed ? "yes" : "no"),
+        ];
+      });
+      container.appendChild(buildTable(["round", "phase", "exploit", "build", "scan", "fixed"], rows));
+    }
+
+    if (Array.isArray(payload.notes) && payload.notes.length) {
+      container.appendChild(el("h4", null, "Notes"));
+      const list = el("ul", "fix-loop-notes");
+      for (const note of payload.notes) list.appendChild(el("li", null, note));
+      container.appendChild(list);
+    }
+  }
+
+  function loadFixLoop() {
+    const status = document.getElementById("fix-loop-status");
+    const result = document.getElementById("fix-loop-result");
+    const meta = document.getElementById("fix-loop-meta");
+    if (!result) return Promise.resolve();
+    return fetchJson("/api/fix-loop")
+      .then(function (payload) {
+        if (payload && payload.available === false) {
+          clear(result);
+          result.appendChild(el("p", "muted", payload.message || "No live fix run recorded yet. Click Run live fix to run the sandboxed loop."));
+          if (meta) meta.textContent = "";
+          setStatus(status, payload.message || "", "warn");
+          return;
+        }
+        renderFixLoopResult(payload, result);
+        if (meta) {
+          const parts = [];
+          parts.push(payload.replay ? "recorded replay" : "live");
+          if (payload.go_version) parts.push("Go " + payload.go_version);
+          if (typeof payload.duration_ms === "number") parts.push(fmtDuration(payload.duration_ms));
+          meta.textContent = parts.join(" \u00B7 ");
+        }
+        const verdict = payload.verdict || {};
+        setStatus(
+          status,
+          (payload.replay ? "Recorded replay: " : "Last live fix: ") + (verdict.before || "UNKNOWN") + " -> " + (verdict.after || "UNKNOWN") + (verdict.fixed ? " (fixed)" : " (not fixed)") + ".",
+          verdict.fixed ? "ok" : "warn"
+        );
+      })
+      .catch(function (err) {
+        clear(result);
+        result.appendChild(errorBox("Could not load fix-and-retest status: " + err.message));
+        setStatus(status, "Fix-and-retest status failed: " + err.message, "error");
+      });
+  }
+
+  function runFixLoop() {
+    if (fixLoopInProgress) return Promise.resolve();
+    fixLoopInProgress = true;
+    const status = document.getElementById("fix-loop-status");
+    const result = document.getElementById("fix-loop-result");
+    const meta = document.getElementById("fix-loop-meta");
+    const button = document.getElementById("fix-loop-run");
+    if (button) {
+      if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+      button.disabled = true;
+      button.classList.add("is-busy");
+      button.setAttribute("aria-busy", "true");
+      button.textContent = "Running live fix...";
+    }
+    setStatus(
+      status,
+      window.QUANWAY_STATIC
+        ? "Replaying the recorded sandboxed fix-and-retest run..."
+        : "Running sandboxed fix-and-retest loop on a temporary copy of the legacy Go JWT fixture...",
+      "busy"
+    );
+    return fetchJson("/api/fix-loop", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target: "legacy-go-jwt-service" }),
+    })
+      .then(function (payload) {
+        renderFixLoopResult(payload, result);
+        const verdict = payload.verdict || {};
+        if (meta) {
+          const parts = [];
+          parts.push(payload.replay ? "recorded replay" : "live");
+          if (payload.go_version) parts.push("Go " + payload.go_version);
+          if (typeof payload.duration_ms === "number") parts.push(fmtDuration(payload.duration_ms));
+          meta.textContent = parts.join(" \u00B7 ");
+        }
+        setStatus(
+          status,
+          (payload.replay ? "Recorded replay: " : "Live fix complete: ") + (verdict.before || "UNKNOWN") + " -> " + (verdict.after || "UNKNOWN") + (verdict.fixed ? " (fixed)" : " (not fixed)") + ".",
+          verdict.fixed ? "ok" : "warn"
+        );
+      })
+      .catch(function (err) {
+        if (result) {
+          clear(result);
+          result.appendChild(errorBox("Fix-and-retest failed: " + err.message));
+        }
+        setStatus(status, "Fix-and-retest failed: " + err.message, "error");
+      })
+      .finally(function () {
+        fixLoopInProgress = false;
+        if (button) {
+          button.disabled = false;
+          button.classList.remove("is-busy");
+          button.removeAttribute("aria-busy");
+          button.textContent = button.dataset.idleLabel || "Run live fix";
+        }
+      });
+  }
+
+  function fixLoopSummaryMessage(payload, repoId) {
+    const verdict = payload.verdict || {};
+    const prefix = payload.replay ? "Recorded replay: " : "";
+    if (payload.kind === "generated_plan") {
+      return prefix + "Generated honest migration plan for " + repoId + " (not executed or verified; " + (verdict.after || "BLOCKED") + ").";
+    }
+    if (payload.kind === "real_repo") {
+      return prefix + "Verified migration patch for " + repoId + ": " + (verdict.before || "BLOCKED") + " -> " + (verdict.after || "READY") + (payload.verified ? " (recorded offline verification)." : ".");
+    }
+    return prefix + "Live fix complete for " + repoId + ": " + (verdict.before || "BLOCKED") + " -> " + (verdict.after || "READY") + (verdict.fixed ? " (fixed)." : " (not fixed).");
+  }
+
+  function runDrawerFixLoop(repoId, button) {
+    if (!repoId) return Promise.resolve();
+    const panel = document.getElementById("repo-detail");
+    const status = panel ? panel.querySelector(".detail-fix-status") : null;
+    const result = panel ? panel.querySelector(".detail-fix-result") : null;
+    if (button) {
+      if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+      button.disabled = true;
+      button.classList.add("is-busy");
+      button.setAttribute("aria-busy", "true");
+      button.textContent = button.dataset.fixMode === "live" ? "Running live fix..." : "Generating patch...";
+    }
+    const busyMessage = button && button.dataset.fixMode === "live"
+      ? "Running sandboxed fix-and-retest loop on a temporary copy of the legacy Go JWT fixture..."
+      : "Generating an honest migration patch for " + repoId + "...";
+    updateStatusNode(status, { message: busyMessage, kind: "busy", busy: true });
+    return fetchJson("/api/fix-loop", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repo_id: repoId }),
+    })
+      .then(function (payload) {
+        if (result) renderFixLoopResult(payload, result);
+        const message = fixLoopSummaryMessage(payload, repoId);
+        const kind = payload.kind === "generated_plan" ? "warn" : (payload.fixed ? "ok" : "warn");
+        updateStatusNode(status, { message: message, kind: kind, busy: false });
+        setRepoStatus(repoId, message, kind, false);
+      })
+      .catch(function (err) {
+        const message = "Fix-and-retest failed for " + repoId + ": " + err.message;
+        updateStatusNode(status, { message: message, kind: "error", busy: false });
+        if (result) {
+          clear(result);
+          result.appendChild(errorBox(message));
+        }
+        setRepoStatus(repoId, message, "error", false);
+      })
+      .finally(function () {
+        if (button) {
+          button.disabled = false;
+          button.classList.remove("is-busy");
+          button.removeAttribute("aria-busy");
+          button.textContent = button.dataset.idleLabel || "Run live fix";
+        }
+      });
+  }
+
+  function renderFixLoopSection(repo, report) {
+    const section = el("div", "fix-loop-section");
+    section.appendChild(el("h4", null, "Auto-fix and retest"));
+    const isFixture = repo.id === "golang-jwt/jwt" || repo.id === "legacy-go-jwt-service";
+    const isOndc = repo.id === "ONDC-Official/ondc-crypto-sdk-go";
+    const desc = isFixture
+      ? "Run the sandboxed fix-and-retest loop on a temporary copy of the legacy Go JWT fixture: diff, build and test proof, READY verdict."
+      : isOndc
+        ? "Return the verified real migration patch for this repository (recorded offline verification; not re-executed in the sandbox)."
+        : "Generate an honest migration plan for this blocked repository. Quan Way does not auto-fix or retest repositories other than the Go JWT fixture.";
+    section.appendChild(el("p", "muted", desc));
+    const bar = el("div", "fix-loop-bar");
+    const btn = el("button", "btn btn-primary fix-loop-btn", isFixture ? "Run live fix" : (isOndc ? "Show migration patch" : "Generate migration patch"));
+    btn.type = "button";
+    btn.dataset.repoId = repo.id;
+    btn.dataset.fixMode = isFixture ? "live" : (isOndc ? "real_patch" : "plan");
+    bar.appendChild(btn);
+    section.appendChild(bar);
+    const status = el("div", "repo-status detail-fix-status");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    status.hidden = true;
+    section.appendChild(status);
+    const result = el("div", "fix-loop-result detail-fix-result");
+    section.appendChild(result);
+    return section;
+  }
+
+  // ------------------------------------------------------------------
   // Policy Lab
   // ------------------------------------------------------------------
 
@@ -2612,7 +3389,7 @@
     activateView("scan", { scroll: true, target: "live-scan" });
     const input = document.getElementById("live-scan-url");
     if (input) input.value = target;
-    startLiveScan(target);
+    startLiveScan(target).catch(function () {});
   };
 
   window.QuanWayOpenSection = function (elementId) {
@@ -2689,6 +3466,9 @@
     const rerun = document.getElementById("pq-rerun");
     if (rerun) rerun.addEventListener("click", function () { runPqBenchmark(); });
 
+    const fixRun = document.getElementById("fix-loop-run");
+    if (fixRun) fixRun.addEventListener("click", function () { runFixLoop(); });
+
     const diffTabs = document.getElementById("pq-diff-tabs");
     wireTablistKeydown(
       diffTabs,
@@ -2701,7 +3481,11 @@
 
     window.addEventListener("hashchange", function () {
       const match = window.location.hash.match(/^#repo=(.+)$/);
-      if (!match) return;
+      if (!match) {
+        const drawer = document.getElementById("repo-drawer");
+        if (drawer && !drawer.hidden) closeRepoDrawer();
+        return;
+      }
       const id = decodeURIComponent(match[1]);
       if (id !== selectedRepoId) selectRepo(id);
     });
@@ -2808,6 +3592,7 @@
     initViewTabs();
     initControls();
     wireRepoCards();
+    wireRepoBrowser();
     loadOverview()
       .then(function () {
         const match = window.location.hash.match(/^#repo=(.+)$/);
@@ -2821,6 +3606,7 @@
     whenVisible("labs", function () {
       loadPqDemo();
       loadMigrationDiffs();
+      loadFixLoop();
       loadSabotageInfo();
     });
     loadHeroCacheStat();

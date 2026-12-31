@@ -433,10 +433,10 @@
     const cost = trace.cost || {};
     const refs = {};
 
-    function add(label, value, key) {
+    function add(label, value, key, isText) {
       const box = el("div", "stat-box");
       box.appendChild(el("div", "label", label));
-      const val = el("div", "value", value);
+      const val = el("div", "value" + (isText ? " value--text" : ""), value);
       box.appendChild(val);
       container.appendChild(box);
       if (key) refs[key] = val;
@@ -453,9 +453,9 @@
     add("US agent (INR)", fmtInr(cost.total_us_inr), "us_inr");
     add("Savings", fmtInr(cost.savings_inr), "savings");
     add("Events", "0 / " + fmtNum(state.allEvents.length), "events");
-    add("Source", trace.source || "-");
-    add("Thread", trace.thread_id_short || "-");
-    add("Recorded", trace.recorded_at || "-");
+    add("Source", trace.source || "-", null, true);
+    add("Thread", trace.thread_id_short || "-", null, true);
+    add("Recorded", String(trace.recorded_at || "-").replace("T", " ").replace(/Z$/, ""), null, true);
     add("Duration", fmtMs(trace.duration_ms));
 
     state.summaryRefs = refs;

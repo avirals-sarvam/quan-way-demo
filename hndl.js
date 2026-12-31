@@ -418,6 +418,7 @@
       ));
       grid.appendChild(statCard("Migration", selected.migration || "None required", selected.quantum_safe ? "ok" : ""));
     }
+    grid.classList.add("hndl-detail-grid--" + grid.children.length);
     detailNode.appendChild(grid);
 
     if (isProtected) {

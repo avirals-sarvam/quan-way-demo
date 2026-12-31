@@ -88,7 +88,9 @@
     var top = document.getElementById("topbar-mic");
     if (top) {
       top.setAttribute("aria-pressed", pressed ? "true" : "false");
-      top.textContent = pressed ? "Stop" : "Mic";
+      top.setAttribute("aria-label", pressed ? "Stop voice copilot" : "Start voice copilot");
+      top.setAttribute("title", pressed ? "Stop voice copilot" : "Start voice copilot");
+      top.classList.toggle("is-listening", !!pressed);
     }
   }
 
@@ -981,6 +983,15 @@
     });
 
     if (mic) mic.addEventListener("click", toggleMic);
+    var promptButtons = document.querySelectorAll(".copilot-prompt");
+    for (var p = 0; p < promptButtons.length; p++) {
+      promptButtons[p].addEventListener("click", function () {
+        var text = this.getAttribute("data-prompt") || "";
+        if (!text) return;
+        if (input) input.value = text;
+        runCommand(text, false);
+      });
+    }
     if (input) {
       input.addEventListener("input", function () {
         if (state.audio || state.utterance) interruptSpeech();

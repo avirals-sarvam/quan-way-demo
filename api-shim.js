@@ -33,7 +33,8 @@
     "/api/demo/sabotage": "data/sabotage-replay.json",
     "/api/copilot/command": "data/copilot-replay.json",
     "/api/audit": "data/audit-replay.json",
-    "/api/live-scan": "data/live-scan-replay.json"
+    "/api/live-scan": "data/live-scan-replay.json",
+    "/api/fix-loop": "data/fix-loop-replay.json"
   };
   var LIVE_ONLY = [
     "/api/agent-trace/stream",
@@ -308,6 +309,28 @@
         });
       }).catch(function () {
         return jsonResponse({ available: false, replay: true, error: "replay_missing", detail: "Recorded live-scan preview is unavailable." }, 200);
+      });
+    }
+    if (path === "/api/fix-loop") {
+      return loadReplay(REPLAY[path]).then(function (replay) {
+        if (method === "GET") {
+          var live = replay && replay.live;
+          if (live) return jsonResponse(live, 200);
+          return jsonResponse({ available: false, replay: true, needs_run: true, message: "Recorded fix-and-retest replay is unavailable." }, 200);
+        }
+        return readJsonBody(input, init).then(function (body) {
+          var repoId = body && typeof body.repo_id === "string" ? body.repo_id.trim() : "";
+          var target = body && typeof body.target === "string" ? body.target.trim() : "";
+          var key = repoId || target || "legacy-go-jwt-service";
+          var entry = replay && replay.repos && replay.repos[key];
+          if (!entry && (key === "legacy-go-jwt-service" || key === "golang-jwt/jwt")) entry = replay && replay.live;
+          if (!entry) {
+            return jsonResponse({ error: "replay_missing", replay: true, detail: "Static demo: no recorded fix-and-retest replay for " + key + "." }, 200);
+          }
+          return jsonResponse(entry, 200);
+        });
+      }).catch(function () {
+        return jsonResponse({ error: "replay_missing", replay: true, detail: "Recorded fix-and-retest replay is unavailable." }, 200);
       });
     }
     if (path === "/api/copilot/command") {

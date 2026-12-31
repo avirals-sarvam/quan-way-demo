@@ -593,7 +593,7 @@
     const container = document.getElementById("leaderboard-summary");
     if (!container) return;
     clear(container);
-    container.classList.add("detail-grid", "leaderboard-summary");
+    container.classList.add("leaderboard-summary");
     const summary = payload.summary || {};
     const entries = Array.isArray(payload.entries) ? payload.entries : [];
     const categories = summary.categories || {};

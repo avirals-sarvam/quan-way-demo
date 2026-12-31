@@ -333,6 +333,21 @@ html body .btn-secondary {
   color: var(--text-soft) !important;
 }
 
+html body .topbar-mic[aria-pressed="true"] {
+  background-color: #22d3ee !important;
+  background-image: linear-gradient(135deg, #22d3ee, #34d399) !important;
+  border-color: transparent !important;
+  color: #04121a !important;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.22), 0 0 22px rgba(34, 211, 238, 0.38) !important;
+}
+
+html body .topbar-mic[aria-pressed="true"]:hover:not(:disabled) {
+  background-color: #22d3ee !important;
+  background-image: linear-gradient(135deg, #22d3ee, #34d399) !important;
+  border-color: transparent !important;
+  color: #04121a !important;
+}
+
 html body .select {
   background-color: #050505 !important;
   border-color: var(--border-strong) !important;
@@ -762,11 +777,15 @@ html body .hero-stats {
   gap: 0.85rem;
   margin: 2rem auto 0;
   max-width: 980px;
-  text-align: left;
+  text-align: center;
 }
 
 html body .hero-stat {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   padding: 1rem 1.05rem;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
@@ -776,6 +795,8 @@ html body .hero-stat {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   transition: border-color 180ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  text-align: center;
+  min-width: 0;
 }
 
 html body .hero-stat:hover {
@@ -787,6 +808,9 @@ html body .hero-stat-label {
   color: rgba(255, 255, 255, 0.55);
   font-size: 0.72rem;
   font-weight: 500;
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 html body .hero-stat-value {
@@ -797,6 +821,9 @@ html body .hero-stat-value {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 html body .hero-stat-value--ready {
@@ -807,6 +834,9 @@ html body .hero-stat-sub {
   margin-top: 0.2rem;
   color: rgba(255, 255, 255, 0.45);
   font-size: 0.72rem;
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 html body .panel,
@@ -817,6 +847,10 @@ html body .scorecard-dialog {
 html body .repo-card,
 html body .static-banner {
   border-radius: 18px;
+}
+
+html body .static-banner {
+  border-radius: 999px;
 }
 
 html body .panel-head {
@@ -860,6 +894,69 @@ html body .watcher-events {
   background-color: rgba(0, 0, 0, 0.5) !important;
 }
 
+/* Repository browser and slide-over drawer keep their own glass surfaces. */
+html body .repo-browser {
+  background-color: rgba(0, 0, 0, 0.32) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 18px !important;
+}
+
+html body .repo-browser-bar {
+  background-color: rgba(8, 8, 8, 0.86) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
+  backdrop-filter: blur(10px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+html body .repo-search {
+  background-color: rgba(0, 0, 0, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f5f5f5 !important;
+}
+
+html body .repo-filter.is-active {
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22) !important;
+}
+
+html body .repo-status {
+  background-color: rgba(0, 0, 0, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+html body .detail-drawer-panel {
+  border-radius: 22px 0 0 22px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-right: 0 !important;
+  background-color: rgba(10, 10, 12, 0.78) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
+  backdrop-filter: blur(10px) saturate(140%) !important;
+  box-shadow: -24px 0 60px rgba(0, 0, 0, 0.6) !important;
+}
+
+html body .detail-drawer-scrim {
+  background-color: rgba(0, 0, 0, 0.62) !important;
+}
+
+html body .fix-loop-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+html body .fix-loop-note {
+  background-color: rgba(245, 158, 11, 0.08) !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  border-left: 4px solid #f59e0b !important;
+}
+
+@media (max-width: 640px) {
+  html body .detail-drawer-panel {
+    border-radius: 18px 18px 0 0 !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.16) !important;
+  }
+}
+
 html body .stat-box {
   background-color: rgba(255, 255, 255, 0.04) !important;
   background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)) !important;
@@ -869,6 +966,9 @@ html body .stat-box .label {
   color: rgba(255, 255, 255, 0.55);
   font-size: 0.68rem;
   letter-spacing: 0.04em;
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 html body .stat-box .value {
@@ -876,11 +976,18 @@ html body .stat-box .value {
   font-size: 1.35rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  max-width: 100%;
+  min-width: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 html body .stat-box .stat-label,
 html body .stat-box .stat-value {
   display: block;
+  text-align: center;
+  max-width: 100%;
 }
 
 html body .stat-box .stat-label {
@@ -889,6 +996,7 @@ html body .stat-box .stat-label {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-weight: 700;
+  overflow-wrap: break-word;
 }
 
 html body .stat-box .stat-value {
@@ -897,6 +1005,7 @@ html body .stat-box .stat-value {
   font-size: 1.35rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
 }
 
 html body table th {
@@ -993,7 +1102,9 @@ html[data-glass="off"] body .static-banner,
 html[data-glass="off"] body .site-footer,
 html[data-glass="off"] body .hero-eyebrow,
 html[data-glass="off"] body .hero-stat,
-html[data-glass="off"] body .brand-sub {
+html[data-glass="off"] body .brand-sub,
+html[data-glass="off"] body .detail-drawer-panel,
+html[data-glass="off"] body .repo-browser-bar {
   background-image: none !important;
   background-color: rgba(8, 8, 8, 0.96) !important;
   -webkit-backdrop-filter: none !important;
@@ -1039,7 +1150,9 @@ html[data-glass="off"] body .topnav-tab[aria-selected="true"] {
   html body .site-footer,
   html body .hero-eyebrow,
   html body .hero-stat,
-  html body .brand-sub {
+  html body .brand-sub,
+  html body .detail-drawer-panel,
+  html body .repo-browser-bar {
     background-image: none !important;
     background-color: rgba(8, 8, 8, 0.96) !important;
     -webkit-backdrop-filter: none !important;
@@ -1087,7 +1200,9 @@ html[data-glass="off"] body .topnav-tab[aria-selected="true"] {
   html body .hero-eyebrow,
   html body .hero-sub,
   html body .hero-stat,
-  html body .brand-sub {
+  html body .brand-sub,
+  html body .detail-drawer-panel,
+  html body .repo-browser-bar {
     background: Canvas !important;
     background-image: none !important;
     -webkit-backdrop-filter: none !important;

@@ -21,12 +21,55 @@
 }
 
 .static-banner {
-  margin: 0 0 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.9rem;
+  border-radius: 999px;
   color: var(--text-soft);
-  font-size: 0.84rem;
-  line-height: 1.45;
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.static-banner[hidden] {
+  display: none;
+}
+
+.static-banner-text {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.static-banner-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.static-banner-close:hover,
+.static-banner-close:focus-visible {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.static-banner-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .topbar-actions {
@@ -38,6 +81,42 @@
 
 .topbar-btn {
   white-space: nowrap;
+}
+
+.topbar-mic {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.topbar-mic svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.topbar-mic .topbar-mic-stop {
+  display: none;
+}
+
+.topbar-mic[aria-pressed="true"] .topbar-mic-icon {
+  display: none;
+}
+
+.topbar-mic[aria-pressed="true"] .topbar-mic-stop {
+  display: block;
+}
+
+@media (max-width: 720px) {
+  .topbar-mic {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
 }
 
 .hero-actions {
@@ -264,6 +343,46 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.75rem;
   margin: 0.75rem 0;
+}
+
+.stat-grid > * {
+  min-width: 0;
+}
+
+/* Explicit column counts keep every row full (no lone orphan card). */
+.stat-grid.stat-grid--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.stat-grid.stat-grid--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.stat-grid.stat-grid--8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stat-grid.stat-grid--15 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+@media (max-width: 1279px) {
+  .stat-grid.stat-grid--15 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1100px) {
+  .stat-grid.stat-grid--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat-grid.stat-grid--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat-grid.stat-grid--8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .stat-grid.stat-grid--15 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-grid.stat-grid--15 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .stat-grid.stat-grid--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-grid.stat-grid--5 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .stat-grid.stat-grid--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-grid.stat-grid--8 { grid-template-columns: 1fr; }
+  .stat-grid.stat-grid--15 { grid-template-columns: 1fr; }
+  .stat-grid.stat-grid--15 > :last-child:nth-child(odd) { grid-column: auto; }
+}
+
+@media (max-width: 420px) {
+  .stat-grid.stat-grid--5,
+  .stat-grid.stat-grid--6 { grid-template-columns: 1fr; }
+  .stat-grid.stat-grid--5 > :last-child:nth-child(odd) { grid-column: auto; }
 }
 
 .trace-grid {
@@ -1167,14 +1286,42 @@
   gap: 0.6rem;
 }
 
+.hndl-detail-grid > * {
+  min-width: 0;
+}
+
+.hndl-detail-grid.hndl-detail-grid--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hndl-detail-grid.hndl-detail-grid--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+@media (max-width: 1100px) {
+  .hndl-detail-grid.hndl-detail-grid--5,
+  .hndl-detail-grid.hndl-detail-grid--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .hndl-detail-grid.hndl-detail-grid--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hndl-detail-grid.hndl-detail-grid--5 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .hndl-detail-grid.hndl-detail-grid--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 420px) {
+  .hndl-detail-grid.hndl-detail-grid--5,
+  .hndl-detail-grid.hndl-detail-grid--6 { grid-template-columns: 1fr; }
+  .hndl-detail-grid.hndl-detail-grid--5 > :last-child:nth-child(odd) { grid-column: auto; }
+}
+
 .hndl-detail-card {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 0.2rem;
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: rgba(6, 11, 20, 0.7);
+  text-align: center;
+  min-width: 0;
 }
 
 .hndl-detail-card--ok {
@@ -1199,13 +1346,19 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .hndl-detail-value {
   color: var(--text);
   font-size: 0.95rem;
   font-weight: 650;
-  overflow-wrap: anywhere;
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  font-variant-numeric: tabular-nums;
 }
 
 .hndl-note {
@@ -1354,6 +1507,12 @@
   word-break: normal;
   overflow-wrap: normal;
   font-variant-numeric: tabular-nums;
+}
+
+.trace-summary .stat-box .value--text {
+  white-space: normal;
+  overflow-wrap: break-word;
+  font-size: 1.02rem;
 }
 
 .trace-graph,
@@ -1747,10 +1906,6 @@ pre.action-content-block {
     grid-template-columns: 1fr;
   }
 
-  .hndl-detail-grid {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  }
-
   .patches-list {
     grid-template-columns: 1fr;
   }
@@ -1791,10 +1946,6 @@ pre.action-content-block {
 @media (max-width: 640px) {
   .trace-ticker-grid {
     grid-template-columns: 1fr;
-  }
-
-  .stat-grid {
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   }
 
   .hndl-controls {
