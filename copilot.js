@@ -13,6 +13,7 @@
   var MIN_SPEECH_RMS = 0.012;
   var MIN_SILENCE_RMS = 0.008;
   var SPEECH_CONFIRM_FRAMES = 2;
+  var MANUAL_STOP_PAD_MS = 300;
   var WAVEFORM_BARS = 48;
 
   var state = {
@@ -44,6 +45,9 @@
     resampler: null,
     preRoll: [],
     recorded: [],
+    stopPending: false,
+    stopReason: null,
+    stopTimer: 0,
     noiseFloor: 0,
     speechThreshold: MIN_SPEECH_RMS,
     silenceThreshold: MIN_SILENCE_RMS,
@@ -394,6 +398,12 @@
   }
 
   function resetCaptureState() {
+    if (state.stopTimer) {
+      window.clearTimeout(state.stopTimer);
+      state.stopTimer = 0;
+    }
+    state.stopPending = false;
+    state.stopReason = null;
     state.preRoll = [];
     state.recorded = [];
     state.noiseFloor = 0;
@@ -414,17 +424,19 @@
     while (state.preRoll.length > maxFrames) state.preRoll.shift();
   }
 
-  // Calibrate room noise from the first ~350ms, then derive adaptive thresholds.
+  // Calibrate the room floor from the quietest part of the first ~350ms.
+  // Startup voice must never raise the thresholds: the base thresholds stay
+  // fixed so speaking immediately when the mic opens is still detected.
   function finishCalibration() {
     var samples = state.calibrationSamples;
     var floor = 0;
     if (samples.length) {
       var sorted = samples.slice().sort(function (a, b) { return a - b; });
-      floor = sorted[Math.floor(sorted.length / 2)];
+      floor = sorted[Math.floor(sorted.length * 0.2)];
     }
     state.noiseFloor = floor;
-    state.speechThreshold = Math.min(0.09, Math.max(MIN_SPEECH_RMS, floor * 2.8 + 0.004));
-    state.silenceThreshold = Math.min(0.06, Math.max(MIN_SILENCE_RMS, floor * 1.8 + 0.002));
+    state.speechThreshold = MIN_SPEECH_RMS;
+    state.silenceThreshold = MIN_SILENCE_RMS;
     state.calibrating = false;
     state.calibrationSamples = [];
     state.listeningSince = Date.now();
@@ -435,13 +447,15 @@
     var now = Date.now();
     var rms = computeRms(frame);
     var frameMs = (frame.length / sampleRate) * 1000;
+    // Record every frame from the moment the mic opens; nothing is dropped,
+    // including speech that starts during calibration or the manual-stop pad.
+    state.recorded.push(frame);
+    if (state.stopPending) return;
     if (state.calibrating) {
       if (!state.calibrationStart) state.calibrationStart = now;
       state.calibrationSamples.push(rms);
-      state.preRoll.push(frame);
-      trimPreRoll(frameMs);
       if (now - state.calibrationStart >= CALIBRATION_MS) finishCalibration();
-      return;
+      // Fall through: speech detection runs during calibration too.
     }
     if (!state.speechDetected) {
       state.preRoll.push(frame);
@@ -452,8 +466,6 @@
           state.speechDetected = true;
           state.speechStartedAt = now;
           state.silenceSince = 0;
-          state.recorded = state.preRoll.slice();
-          state.preRoll = [];
         }
       } else {
         state.speechFrames = 0;
@@ -463,7 +475,6 @@
       }
       return;
     }
-    state.recorded.push(frame);
     if (rms < state.silenceThreshold) {
       if (!state.silenceSince) state.silenceSince = now;
       var speechMs = now - state.speechStartedAt;
@@ -699,7 +710,7 @@
     if (typeof Ctor !== "function") return null;
     var rec = new Ctor();
     rec.lang = "en-IN";
-    rec.interimResults = false;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
     return rec;
   }
@@ -721,37 +732,39 @@
     }
     state.recognition = rec;
     var handled = false;
+    var latestTranscript = "";
     setMicState(true, "Listening...");
     setStatus("Listening with browser speech recognition...", "");
-    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
-      navigator.mediaDevices
-        .getUserMedia({ audio: true })
-        .then(function (stream) {
-          if (state.recognition !== rec) {
-            stream.getTracks().forEach(function (track) { track.stop(); });
-            return;
-          }
-          startWaveform(stream, { autoStop: false, ownsStream: true });
-        })
-        .catch(function () {});
-    }
+    // Browser SpeechRecognition owns the microphone here; do not open a second
+    // getUserMedia stream (it competes for the mic and breaks recognition).
     rec.onresult = function (event) {
       if (handled) return;
-      var transcript = "";
-      if (event.results && event.results[0] && event.results[0][0]) {
-        transcript = event.results[0][0].transcript || "";
+      var finalText = "";
+      var interimText = "";
+      var results = event.results || [];
+      for (var i = 0; i < results.length; i++) {
+        var result = results[i];
+        var text = result && result[0] ? result[0].transcript || "" : "";
+        if (result && result.isFinal) finalText += text;
+        else interimText += text;
       }
-      var input = document.getElementById("copilot-input");
-      if (input) input.value = transcript;
-      if (!transcript) return;
-      handled = true;
-      try {
-        rec.stop();
-      } catch (err) {
-        /* ignore */
+      var combined = (finalText + interimText).trim();
+      if (combined) {
+        latestTranscript = combined;
+        var input = document.getElementById("copilot-input");
+        if (input) input.value = combined;
+        setStatus("Listening: " + combined, "");
       }
-      stopWaveform();
-      runCommand(transcript, false);
+      if (finalText.trim()) {
+        handled = true;
+        try {
+          rec.stop();
+        } catch (err) {
+          /* ignore */
+        }
+        stopWaveform();
+        runCommand(finalText.trim(), false);
+      }
     };
     rec.onerror = function (event) {
       handled = true;
@@ -762,6 +775,12 @@
       if (state.recognition === rec) state.recognition = null;
       stopWaveform();
       setMicState(false, "Speak");
+      if (!handled && latestTranscript) {
+        handled = true;
+        runCommand(latestTranscript, false);
+      } else if (!handled) {
+        setStatus("Stopped listening.", "");
+      }
     };
     try {
       rec.start();
@@ -775,16 +794,35 @@
 
   function stopRecording(reason) {
     if (!state.recording) return;
-    state.recording = false;
-    var sampleRate = state.audioContext ? state.audioContext.sampleRate : TARGET_SAMPLE_RATE;
-    var frames;
-    if (state.speechDetected) {
-      frames = state.recorded;
-    } else if (reason === "manual") {
-      frames = state.preRoll;
-    } else {
-      frames = [];
+    if (reason === "manual" && !state.stopPending) {
+      // Keep capturing for a short tail so the last word is not clipped, then
+      // send the full capture from the moment the mic opened.
+      state.stopPending = true;
+      state.stopReason = "manual";
+      setStatus("Finishing...", "");
+      state.stopTimer = window.setTimeout(function () {
+        state.stopTimer = 0;
+        finalizeRecording("manual");
+      }, MANUAL_STOP_PAD_MS);
+      return;
     }
+    finalizeRecording(reason);
+  }
+
+  function finalizeRecording(reason) {
+    if (!state.recording) return;
+    state.recording = false;
+    state.stopPending = false;
+    state.stopReason = null;
+    if (state.stopTimer) {
+      window.clearTimeout(state.stopTimer);
+      state.stopTimer = 0;
+    }
+    var sampleRate = state.audioContext ? state.audioContext.sampleRate : TARGET_SAMPLE_RATE;
+    // Always send the full capture from the moment the mic opened. Silence
+    // auto-stop already includes the 1.6s hangover; manual stop includes the
+    // 300ms tail pad captured above. Only a no-speech timeout sends nothing.
+    var frames = reason === "timeout" && !state.speechDetected ? [] : state.recorded;
     var stream = state.mediaStream;
     state.mediaStream = null;
     state.mediaRecorder = null;
