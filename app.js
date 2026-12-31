@@ -248,17 +248,53 @@
   // Overview and repo cards
   // ------------------------------------------------------------------
 
+  function overviewSignature(repos) {
+    return JSON.stringify((repos || []).map(function (repo) {
+      return [
+        repo.id,
+        repo.decision,
+        repo.score,
+        repo.blockers_count,
+        repo.findings_count,
+        repo.status,
+        repo.commit,
+        !!repo.migration_target,
+        !!repo.scanned,
+        repo.category,
+      ];
+    }));
+  }
+
+  function wireRepoCards() {
+    const container = document.getElementById("repo-cards");
+    if (!container || container.dataset.delegated === "true") return;
+    container.dataset.delegated = "true";
+    container.addEventListener("click", function (event) {
+      const target = event.target;
+      if (!target || typeof target.closest !== "function") return;
+      const card = target.closest(".repo-card");
+      if (!card) return;
+      const repoId = card.dataset.repoId;
+      if (!repoId) return;
+      const auditBtn = target.closest(".audit-btn");
+      if (auditBtn) {
+        if (auditBtn.disabled) return;
+        runAudit(repoId);
+        return;
+      }
+      selectRepo(repoId);
+    });
+  }
+
   function renderRepoCards(repos) {
     const container = document.getElementById("repo-cards");
+    if (!container) return;
     clear(container);
+    container.dataset.overviewSig = overviewSignature(repos);
     for (const repo of repos) {
       const card = el("article", "repo-card");
       card.dataset.repoId = repo.id;
       card.dataset.decision = repo.decision || "UNKNOWN";
-      card.addEventListener("click", function (event) {
-        if (event.target && event.target.closest && event.target.closest("button")) return;
-        selectRepo(repo.id);
-      });
 
       const head = el("div", "repo-card-head");
       head.appendChild(el("h3", null, repo.id));
@@ -296,9 +332,6 @@
       const actions = el("div", "repo-card-actions");
       const detailsBtn = el("button", "btn btn-secondary", "Details");
       detailsBtn.type = "button";
-      detailsBtn.addEventListener("click", function () {
-        selectRepo(repo.id);
-      });
       actions.appendChild(detailsBtn);
 
       const auditBtn = el("button", "btn btn-primary audit-btn", "Audit now");
@@ -308,10 +341,6 @@
         auditBtn.disabled = true;
         auditBtn.dataset.catalogOnly = "true";
         auditBtn.title = "Catalog-only entries are not scanned.";
-      } else {
-        auditBtn.addEventListener("click", function () {
-          runAudit(repo.id);
-        });
       }
       actions.appendChild(auditBtn);
       foot.appendChild(actions);
@@ -2746,12 +2775,16 @@
         return response.json();
       })
       .then(function (data) {
-        const scanned = (data.repos || []).filter(function (r) { return r.has_report; }).length;
-        updateHeroStats({ repos: (data.repos || []).length, formal: data.formal });
+        const repos = data.repos || [];
+        const scanned = repos.filter(function (r) { return r.has_report; }).length;
+        updateHeroStats({ repos: repos.length, formal: data.formal });
         document.getElementById("overview-note").textContent =
-          (data.repos || []).length + " allowlisted repositories, " + scanned +
+          repos.length + " allowlisted repositories, " + scanned +
           " with local audit reports. Sorted BLOCKED first, then by score (sort key only).";
-        renderRepoCards(data.repos || []);
+        const container = document.getElementById("repo-cards");
+        if (!container || container.dataset.overviewSig !== overviewSignature(repos)) {
+          renderRepoCards(repos);
+        }
         whenVisible("evidence", function () {
           renderCatalog(data.catalog || []);
           renderFormal(data.formal);
@@ -2774,6 +2807,7 @@
   function boot() {
     initViewTabs();
     initControls();
+    wireRepoCards();
     loadOverview()
       .then(function () {
         const match = window.location.hash.match(/^#repo=(.+)$/);
