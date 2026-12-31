@@ -822,8 +822,13 @@
 .hndl-packet {
   fill: var(--accent);
   opacity: 1;
-  filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.75));
   animation: hndl-flow var(--hndl-duration, 3s) linear infinite;
+}
+
+/* Soft halo drawn as a second circle instead of an SVG drop-shadow filter,
+   which forces a filter pass on every animation frame. */
+.hndl-packet.hndl-packet-glow {
+  fill-opacity: 0.22;
 }
 
 .hndl-packet--cs {
@@ -840,14 +845,12 @@
   --hndl-dx: 116px;
   --hndl-dy: 0px;
   fill: var(--warn);
-  filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.75));
 }
 
 .hndl-packet--vq {
   --hndl-dx: 0px;
   --hndl-dy: 121px;
   fill: var(--blocked);
-  filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.75));
 }
 
 .hndl-packet--delay {
@@ -856,12 +859,10 @@
 
 .hndl-stage.is-protected .hndl-packet--av {
   fill: var(--accent-2);
-  filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.75));
 }
 
 .hndl-stage.is-protected .hndl-packet--vq {
   fill: var(--ready);
-  filter: drop-shadow(0 0 5px rgba(34, 197, 94, 0.75));
 }
 
 .hndl-stage.is-paused .hndl-packet {

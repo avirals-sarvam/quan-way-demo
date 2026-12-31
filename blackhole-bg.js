@@ -83,7 +83,7 @@
   var lastFrameTime = 0;
   var MAX_DELTA = 0.1;
   var resizeTimer = 0;
-  var renderScale = 0.85;
+  var renderScale = 0.75;
 
   // ---------- 1. WebGL raymarched Schwarzschild black hole shader ----------
   var gl = glCanvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "high-performance" });
@@ -126,7 +126,7 @@
           float v = 0.0;
           float a = 0.5;
           mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-          for (int i = 0; i < 4; i++) {
+          for (int i = 0; i < 3; i++) {
             v += a * noise(p);
             p = rot * p * 2.07;
             a *= 0.5;
@@ -160,14 +160,12 @@
         }
 
         float fbm3(vec3 p) {
-          float v = 0.0;
-          float a = 0.5;
-          for (int i = 0; i < 2; i++) {
-            v += a * noise3(p);
-            p = p * 2.07 + vec3(11.3, 7.1, 5.7);
-            a *= 0.5;
-          }
-          return v;
+          return noise3(p);
+        }
+
+        vec3 tonemap(vec3 col) {
+          col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+          return pow(clamp(col, 0.0, 1.0), vec3(0.95));
         }
 
         vec3 starfield(vec3 dir) {
@@ -224,10 +222,7 @@
           float emerge = clamp(u_emerge, 0.0, 1.0);
           if (emerge <= 0.06) {
             // Collapse phase: only the starfield is visible, so skip the raymarch.
-            vec3 starCol = starfield(rd);
-            starCol = (starCol * (2.51 * starCol + 0.03)) / (starCol * (2.43 * starCol + 0.59) + 0.14);
-            starCol = pow(clamp(starCol, 0.0, 1.0), vec3(0.95));
-            gl_FragColor = vec4(starCol, 1.0);
+            gl_FragColor = vec4(tonemap(starfield(rd)), 1.0);
             return;
           }
           float rs = 0.98 * (0.20 + 0.80 * emerge);
@@ -255,7 +250,8 @@
             if (r > 18.0 && dot(pos, vel) > 0.0) break;
 
             float pDist = abs(r - 1.50 * rs);
-            photonGlow += exp(-pDist * 14.0) * 0.014 * emerge;
+            float pg = max(0.0, 1.0 - pDist * 3.5);
+            photonGlow += pg * pg * pg * 0.014 * emerge;
 
             float dt = clamp(0.045 + 0.052 * (r - rs), 0.035, 0.34);
             vec3 acc = -1.5 * h2 * pos / (r2 * r2 * r + 1e-4) * (0.12 + 0.88 * emerge);
@@ -298,8 +294,7 @@
           float centerGlow = exp(-length(uv) * 5.2) * u_flash;
           col += vec3(1.0, 0.86, 0.66) * centerGlow * 1.45;
 
-          col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-          col = pow(clamp(col, 0.0, 1.0), vec3(0.95));
+          col = tonemap(col);
           gl_FragColor = vec4(col, 1.0);
         }
       `;
@@ -401,7 +396,7 @@
     W = window.innerWidth;
     H = window.innerHeight;
     resizeWebGL();
-    var pDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var pDpr = Math.min(window.devicePixelRatio || 1, 1.0);
     pCanvas.width = Math.max(1, Math.floor(W * pDpr));
     pCanvas.height = Math.max(1, Math.floor(H * pDpr));
     pCtx.setTransform(pDpr, 0, 0, pDpr, 0, 0);
@@ -479,7 +474,7 @@
       gl.uniform1f(uTime, t);
       gl.uniform1f(uEmerge, bhEmerge);
       gl.uniform1f(uFlash, flashPeak);
-      gl.uniform1f(uSteps, softwareGL ? 24.0 : 82.0);
+      gl.uniform1f(uSteps, softwareGL ? 24.0 : QUALITY_TIERS[qualityTier].steps);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
@@ -520,6 +515,12 @@
     }
 
     var particlePresence = 1.0 - settle * 0.56;
+
+    // Phase-2 blast values are identical for every particle; hoist the trig out
+    // of the 2,500-particle loop.
+    var phase2Snap = Math.pow(smoothstep(collapseEnd, 2.13, t), 0.58);
+    var phase2Spin = (t - collapseEnd) * 0.28;
+    var phase2Cos = Math.cos(phase2Spin), phase2Sin = Math.sin(phase2Spin);
 
     // Precompute the color strings once per frame instead of per particle.
     var flashA = Math.min(1.0, 0.55 + logoFlash * 0.45).toFixed(3);
@@ -562,14 +563,10 @@
         ry = (p.sx * stw + p.sy * ct) * shrink;
       } else if (t < 2.24) {
         // Phase 2: explosive outward blast passing through the Sarvam emblem at ~2.11s.
-        var blast = smoothstep(collapseEnd, 2.13, t);
-        var snap = Math.pow(blast, 0.58);
-        var spinOut = (t - collapseEnd) * 0.28;
-        var cL = Math.cos(spinOut), sL = Math.sin(spinOut);
-        var lx = (p.lx * cL - p.ly * sL) * logoScale;
-        var ly = (p.lx * sL + p.ly * cL) * logoScale;
-        rx = lx * snap;
-        ry = ly * snap;
+        var lx = (p.lx * phase2Cos - p.ly * phase2Sin) * logoScale;
+        var ly = (p.lx * phase2Sin + p.ly * phase2Cos) * logoScale;
+        rx = lx * phase2Snap;
+        ry = ly * phase2Snap;
       } else {
         // Phase 3: emblem shatters and flies outward into the orbiting accretion disk.
         var fly = smoothstep(2.20, 3.25 + p.jitter * 0.38, t);
@@ -637,35 +634,120 @@
     pCtx.globalCompositeOperation = "source-over";
   }
 
-  // The background is capped at 30 fps: the accretion disk is slow-moving, so
-  // half the frames look identical while costing half the GPU and compositing.
-  // Keep the phase aligned to the 30 fps grid so frames are evenly spaced.
-  var FRAME_MS = 1000 / 30;
-  var lastRender = 0;
+  // Frame pacing: measure the display refresh interval once, then render every
+  // N vsyncs so frames are evenly spaced on 60/75/90/120/144/165/240 Hz panels.
+  // A fixed 30 fps modulo cap alternates 2/3 vsyncs on 75 Hz and 144 Hz, which
+  // reads as judder. Quality drops automatically if frames start missing.
+  var QUALITY_TIERS = [
+    { scale: 0.85, steps: 72 },
+    { scale: 0.75, steps: 64 },
+    { scale: 0.62, steps: 52 },
+    { scale: 0.5, steps: 40 },
+    { scale: 0.4, steps: 30 }
+  ];
+  var qualityTier = 1;
+  var refreshMs = 1000 / 60;
+  var ticksPerFrame = 2;
+  var tickCount = 0;
+  var lastRenderNow = 0;
+  var slowFrames = 0;
+  var fastFrames = 0;
+  var lastDropAt = 0;
+
+  function computeTicksPerFrame(ms) {
+    // Pick an integer number of vsyncs per frame near 30 fps. Snap to the
+    // nearest integer when the refresh rate is a near multiple of 30 (59.94 Hz
+    // stays at 30 fps), otherwise round down so 75 Hz gets 37.5 fps and 144 Hz
+    // gets 36 fps instead of dropping to 25/28.8 fps.
+    var ratio = (1000 / ms) / 30;
+    var nearest = Math.round(ratio);
+    if (Math.abs(ratio - nearest) < 0.05) return Math.max(1, nearest);
+    return Math.max(1, Math.floor(ratio));
+  }
+
+  function measureRefresh(callback) {
+    var samples = [];
+    var prev = 0;
+    var count = 0;
+    function probe(now) {
+      if (prev) samples.push(now - prev);
+      prev = now;
+      count++;
+      if (count < 14) {
+        window.requestAnimationFrame(probe);
+        return;
+      }
+      samples.sort(function (a, b) { return a - b; });
+      var median = samples[Math.floor(samples.length / 2)] || 16.67;
+      if (median > 4 && median < 50) refreshMs = median;
+      ticksPerFrame = computeTicksPerFrame(refreshMs);
+      callback();
+    }
+    window.requestAnimationFrame(probe);
+  }
+
+  function setQualityTier(tier) {
+    qualityTier = Math.max(0, Math.min(QUALITY_TIERS.length - 1, tier));
+    renderScale = QUALITY_TIERS[qualityTier].scale;
+    if (glReady) resizeWebGL();
+  }
+
+  function adaptQuality(now) {
+    if (softwareGL) return;
+    var expected = ticksPerFrame * refreshMs;
+    if (lastRenderNow) {
+      var interval = now - lastRenderNow;
+      if (interval > expected * 1.45) {
+        slowFrames++;
+        fastFrames = 0;
+      } else if (interval < expected * 1.15) {
+        fastFrames++;
+        slowFrames = 0;
+      } else {
+        slowFrames = 0;
+      }
+    }
+    lastRenderNow = now;
+    if (slowFrames >= 8) {
+      slowFrames = 0;
+      fastFrames = 0;
+      lastDropAt = now;
+      if (qualityTier < QUALITY_TIERS.length - 1) {
+        setQualityTier(qualityTier + 1);
+      } else if (ticksPerFrame < 6) {
+        ticksPerFrame += 1;
+      }
+    } else if (fastFrames >= 240 && qualityTier > 0 && now - lastDropAt > 30000) {
+      fastFrames = 0;
+      setQualityTier(qualityTier - 1);
+    }
+  }
 
   function frame(now) {
     if (!running) return;
     rafId = window.requestAnimationFrame(frame);
-    if (!lastRender) lastRender = now - FRAME_MS;
-    var sinceRender = now - lastRender;
-    if (sinceRender < FRAME_MS - 1) return;
-    lastRender = now - (sinceRender % FRAME_MS);
+    tickCount++;
+    if (tickCount < ticksPerFrame) return;
+    tickCount = 0;
     if (!glInited) initGL();
     // Start the clock after shader compilation and advance by a clamped delta
     // so a slow first frame or tab switch cannot skip the intro timeline.
-    var nowMs = performance.now();
-    if (!lastFrameTime) lastFrameTime = nowMs;
-    var dt = Math.min(Math.max(0, (nowMs - lastFrameTime) * 0.001), MAX_DELTA);
-    lastFrameTime = nowMs;
+    if (!lastFrameTime) lastFrameTime = now;
+    var dt = Math.min(Math.max(0, (now - lastFrameTime) * 0.001), MAX_DELTA);
+    lastFrameTime = now;
     elapsed += dt;
     renderAt(elapsed);
+    adaptQuality(now);
   }
 
   function start() {
     if (running || reducedMotion) return;
     running = true;
-    lastRender = 0;
+    tickCount = 0;
     lastFrameTime = 0;
+    lastRenderNow = 0;
+    slowFrames = 0;
+    fastFrames = 0;
     rafId = window.requestAnimationFrame(frame);
   }
 
@@ -682,7 +764,10 @@
     pulse = 0;
     elapsed = 0;
     lastFrameTime = 0;
-    lastRender = 0;
+    lastRenderNow = 0;
+    tickCount = 0;
+    slowFrames = 0;
+    fastFrames = 0;
     seedParticles();
     if (!running) start();
   }
@@ -705,6 +790,10 @@
     resizeTimer = window.setTimeout(function () {
       resize();
       seedParticles();
+      lastRenderNow = 0;
+      tickCount = 0;
+      slowFrames = 0;
+      fastFrames = 0;
       if (reducedMotion) renderStatic();
     }, 120);
   }
@@ -722,6 +811,7 @@
   function init() {
     reducedMotion = typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    renderScale = QUALITY_TIERS[qualityTier].scale;
     resize();
     seedParticles();
     window.addEventListener("resize", onResize);
@@ -743,7 +833,7 @@
     if (reducedMotion) {
       renderStatic();
     } else {
-      start();
+      measureRefresh(start);
     }
   }
 

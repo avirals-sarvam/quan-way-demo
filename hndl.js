@@ -181,8 +181,16 @@
     const packets = [];
     for (const def of packetDefs) {
       for (let i = 0; i < 2; i++) {
+        const delayClass = i === 1 ? " hndl-packet--delay" : "";
+        const glow = svgEl("circle", {
+          class: "hndl-packet hndl-packet-glow hndl-packet--" + def.id + delayClass,
+          cx: def.cx,
+          cy: def.cy,
+          r: 10,
+        });
+        packetGroup.appendChild(glow);
         const packet = svgEl("circle", {
-          class: "hndl-packet hndl-packet--" + def.id + (i === 1 ? " hndl-packet--delay" : ""),
+          class: "hndl-packet hndl-packet--" + def.id + delayClass,
           cx: def.cx,
           cy: def.cy,
           r: 5,

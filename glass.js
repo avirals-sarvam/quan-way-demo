@@ -94,6 +94,8 @@
     var rafPending = false;
     var lastEl = null;
     var lastRect = null;
+    var lastX = 0;
+    var lastY = 0;
 
     function flush() {
       rafPending = false;
@@ -124,6 +126,16 @@
     }
 
     document.addEventListener("pointermove", function (event) {
+      if (event.pointerType === "touch") {
+        return;
+      }
+      var dx = event.clientX - lastX;
+      var dy = event.clientY - lastY;
+      if (dx * dx + dy * dy < 4) {
+        return;
+      }
+      lastX = event.clientX;
+      lastY = event.clientY;
       pendingEvent = event;
       if (!rafPending) {
         rafPending = true;

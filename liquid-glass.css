@@ -11,7 +11,7 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  --glass-blur: 12px;
+  --glass-blur: 10px;
   --glass-blur-sm: 10px;
   --glass-saturate: 120%;
   --glass-fill: rgba(13, 21, 35, 0.62);
