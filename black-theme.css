@@ -950,6 +950,37 @@ html body .fix-loop-note {
   border-left: 4px solid #f59e0b !important;
 }
 
+html body .proof-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+html body .proof-card {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+html body .proof-download-btn {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+html body .proof-toggle {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+html body .proof-toggle:has(input:checked) {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(239, 68, 68, 0.65) !important;
+  color: #fecaca !important;
+}
+
+html body .proof-counterexample {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+  border-left: 3px solid #ef4444 !important;
+  color: #fecaca !important;
+}
+
 @media (max-width: 640px) {
   html body .detail-drawer-panel {
     border-radius: 18px 18px 0 0 !important;

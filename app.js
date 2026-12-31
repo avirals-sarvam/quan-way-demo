@@ -614,6 +614,25 @@
           runDrawerFixLoop(fixBtn.dataset.repoId || selectedRepoId, fixBtn);
           return;
         }
+        const proofBtn = target.closest(".proof-run-btn");
+        if (proofBtn) {
+          if (proofBtn.disabled) return;
+          runDrawerProof(proofBtn.dataset.repoId || selectedRepoId, null, proofBtn);
+          return;
+        }
+        const downloadBtn = target.closest(".proof-download-btn");
+        if (downloadBtn) {
+          if (downloadBtn.disabled) return;
+          downloadProofBundle(downloadBtn);
+          return;
+        }
+      });
+      drawer.addEventListener("change", function (event) {
+        const target = event.target;
+        if (!target || !target.classList) return;
+        if (target.classList.contains("detail-inject-downgrade")) {
+          runDrawerProof(target.dataset.repoId || selectedRepoId, target.checked, null);
+        }
       });
     }
     document.addEventListener("keydown", function (event) {
@@ -2414,6 +2433,7 @@
 
   function fixLoopKindBadge(payload) {
     if (payload.kind === "real_repo") return badge("real public repo", "ready");
+    if (payload.kind === "sandbox_repair") return badge("Sarvam 105B repair attempt", "info");
     if (payload.kind === "generated_plan") return badge("generated plan (not executed)", "warn");
     if (payload.fixture) return badge("fixture", "unknown");
     return badge(payload.sandboxed ? "sandboxed" : "patch", "info");
@@ -2442,44 +2462,53 @@
       el(
         "h3",
         "block-title",
-        payload.kind === "generated_plan"
-          ? "Honest migration plan"
-          : payload.kind === "real_repo"
-            ? "Verified migration patch"
-            : "Sandboxed auto-fix and retest"
+        payload.kind === "sandbox_repair"
+          ? "Sarvam 105B sandbox repair attempt"
+          : payload.kind === "generated_plan"
+            ? "Honest migration plan"
+            : payload.kind === "real_repo"
+              ? "Verified migration patch"
+              : "Sandboxed auto-fix and retest"
       )
     );
     if (payload.replay) head.appendChild(badge("recorded replay", "info"));
     else head.appendChild(badge("live", "ready"));
     head.appendChild(fixLoopKindBadge(payload));
     if (payload.sandboxed) head.appendChild(badge("sandboxed", "ready"));
+    if (payload.kind === "sandbox_repair" && payload.model) head.appendChild(badge("model: " + payload.model, "info"));
     if (verdict.before) head.appendChild(badge("before: " + verdict.before, decisionKind(verdict.before)));
     if (verdict.after) head.appendChild(badge("after: " + verdict.after, decisionKind(verdict.after)));
     if (verdict.fixed) head.appendChild(badge("fixed", "ready"));
-    else if (payload.kind === "generated_plan") head.appendChild(badge("not fixed", "blocked"));
+    else if (payload.kind === "generated_plan" || payload.kind === "sandbox_repair") head.appendChild(badge("not fixed", "blocked"));
     container.appendChild(head);
 
     const stats = [];
     stats.push(statBox("Before", badge(verdict.before || before.decision || "UNKNOWN", decisionKind(verdict.before || before.decision))));
     stats.push(statBox("After", badge(verdict.after || after.decision || "UNKNOWN", decisionKind(verdict.after || after.decision))));
-    if (after.build && typeof after.build.passed === "boolean") {
+    if (payload.kind === "sandbox_repair") {
+      const comp = payload.compilation || {};
+      stats.push(statBox("Offline build", badge(comp.available ? "available" : "unavailable", comp.available ? "ready" : "muted")));
+      stats.push(statBox("Rounds", fmtNum((payload.rounds || []).length) + " / " + fmtNum(payload.max_rounds || 0)));
+    } else if (after.build && typeof after.build.passed === "boolean") {
       stats.push(statBox("Build", badge(after.build.passed ? "passed" : "failed", after.build.passed ? "ready" : "blocked")));
     } else if (payload.kind === "generated_plan") {
       stats.push(statBox("Build", badge("not run", "muted")));
     }
-    if (after.exploit && typeof after.exploit.passed === "boolean") {
-      stats.push(statBox("Tests", fmtNum(after.exploit.passed_count) + " / " + fmtNum(after.exploit.tests_total) + " passed"));
-      stats.push(statBox("Exploit", badge(after.exploit.passed ? "blocked" : "still works", after.exploit.passed ? "ready" : "blocked")));
-    } else if (Array.isArray(payload.test_runs) && payload.test_runs.length) {
-      let passed = 0;
-      let failed = 0;
-      for (const run of payload.test_runs) {
-        passed += Number(run.passed) || 0;
-        failed += Number(run.failed) || 0;
+    if (payload.kind !== "sandbox_repair") {
+      if (after.exploit && typeof after.exploit.passed === "boolean") {
+        stats.push(statBox("Tests", fmtNum(after.exploit.passed_count) + " / " + fmtNum(after.exploit.tests_total) + " passed"));
+        stats.push(statBox("Exploit", badge(after.exploit.passed ? "blocked" : "still works", after.exploit.passed ? "ready" : "blocked")));
+      } else if (Array.isArray(payload.test_runs) && payload.test_runs.length) {
+        let passed = 0;
+        let failed = 0;
+        for (const run of payload.test_runs) {
+          passed += Number(run.passed) || 0;
+          failed += Number(run.failed) || 0;
+        }
+        stats.push(statBox("Tests", fmtNum(passed) + " passed" + (failed ? ", " + fmtNum(failed) + " failed" : "")));
+      } else if (payload.kind === "generated_plan") {
+        stats.push(statBox("Tests", badge("not run", "muted")));
       }
-      stats.push(statBox("Tests", fmtNum(passed) + " passed" + (failed ? ", " + fmtNum(failed) + " failed" : "")));
-    } else if (payload.kind === "generated_plan") {
-      stats.push(statBox("Tests", badge("not run", "muted")));
     }
     if (typeof payload.verified === "boolean") {
       stats.push(statBox("Verified", badge(payload.verified ? "yes" : "no", payload.verified ? "ready" : "muted")));
@@ -2496,10 +2525,59 @@
       container.appendChild(grid);
     }
 
-    if (payload.kind === "generated_plan") {
+    if (payload.kind === "generated_plan" || payload.kind === "sandbox_repair") {
       container.appendChild(el("p", "fix-loop-note", payload.note || "Generated migration plan only. This repository was not modified, built, or tested."));
     } else if (payload.note) {
       container.appendChild(el("p", "muted", payload.note));
+    }
+
+    if (payload.kind === "sandbox_repair" && payload.compilation) {
+      container.appendChild(el("h4", null, "Offline compilation"));
+      container.appendChild(kvList([
+        ["Ecosystem", payload.compilation.ecosystem || "unknown"],
+        ["Available", payload.compilation.available ? "yes" : "no"],
+        ["Reason", payload.compilation.reason || "-"],
+        ["Build command", payload.compilation.build_command || "-"],
+        ["Test command", payload.compilation.test_command || "-"],
+        ["Tests available", payload.compilation.tests_available === undefined || payload.compilation.tests_available === null ? "not probed" : (payload.compilation.tests_available ? "yes" : "no")],
+      ]));
+    }
+    if (payload.kind === "sandbox_repair" && payload.sarvam) {
+      container.appendChild(el("h4", null, "Sarvam 105B"));
+      container.appendChild(kvList([
+        ["Model", payload.model || "sarvam-105b"],
+        ["Available", payload.sarvam.available ? "yes" : "no"],
+        ["Detail", payload.sarvam.detail || payload.sarvam.error || "-"],
+      ]));
+    }
+    if (payload.kind === "sandbox_repair" && Array.isArray(payload.rounds) && payload.rounds.length) {
+      container.appendChild(el("h4", null, "Repair rounds"));
+      const rows = payload.rounds.map(function (round) {
+        const build = round.build || {};
+        const tests = round.tests || {};
+        return [
+          String(round.round),
+          round.summary || "-",
+          fmtNum(round.edits_applied),
+          build.passed === undefined ? "-" : (build.passed ? "pass" : "fail"),
+          tests.passed === undefined ? "-" : (tests.passed ? "pass" : "fail"),
+          round.scan_decision || "-",
+          round.fixed ? "yes" : "no",
+          round.error || "-",
+        ];
+      });
+      container.appendChild(buildTable(["round", "summary", "edits", "build", "tests", "scan", "fixed", "error"], rows));
+    }
+    if (payload.applied_diff && typeof payload.applied_diff.text === "string" && payload.applied_diff.text) {
+      container.appendChild(el("h4", null, "Applied sandbox edits (not committed)"));
+      container.appendChild(kvList([
+        ["Files", (payload.applied_diff.files || []).join(", ") || "-"],
+        ["SHA-256", payload.applied_diff.sha256 || "-"],
+        ["Note", payload.applied_diff.note || "Sandbox-only edits; the real repository was not modified."],
+      ]));
+      const appliedWrap = el("div", "fix-loop-diff");
+      container.appendChild(appliedWrap);
+      renderDiffBlock(appliedWrap, payload.applied_diff.text, 300);
     }
 
     const beforeBuild = before.build;
@@ -2523,10 +2601,13 @@
 
     const beforeExploit = before.exploit;
     const afterExploit = after.exploit;
-    if (beforeExploit || afterExploit) {
+    const afterCompat = after.legacycompat;
+    if (beforeExploit || afterExploit || afterCompat) {
       container.appendChild(el("h4", null, "Test proof"));
+      const testProofRuns = [["before", beforeExploit], ["after", afterExploit]];
+      if (afterCompat) testProofRuns.push(["after (legacycompat)", afterCompat]);
       const rows = [];
-      for (const [phase, run] of [["before", beforeExploit], ["after", afterExploit]]) {
+      for (const [phase, run] of testProofRuns) {
         if (!run) continue;
         rows.push([
           phase,
@@ -2541,7 +2622,7 @@
       container.appendChild(buildTable(["phase", "passed", "failed", "skipped", "total", "exploit blocked", "duration"], rows));
 
       const exploitList = el("ul", "fix-loop-exploit-list");
-      for (const [phase, run] of [["before", beforeExploit], ["after", afterExploit]]) {
+      for (const [phase, run] of testProofRuns) {
         if (!run || !Array.isArray(run.exploit_tests)) continue;
         for (const test of run.exploit_tests) {
           const item = el("li");
@@ -2553,7 +2634,7 @@
       if (exploitList.childNodes.length) container.appendChild(exploitList);
 
       const problems = [];
-      for (const [phase, run] of [["before", beforeExploit], ["after", afterExploit]]) {
+      for (const [phase, run] of testProofRuns) {
         if (!run) continue;
         for (const problem of run.problems || []) problems.push(phase + ": " + problem);
       }
@@ -2608,19 +2689,24 @@
       renderDiffBlock(diffWrap, diff.text, 400);
     }
 
-    if (Array.isArray(payload.rounds) && payload.rounds.length) {
+    if (payload.kind !== "sandbox_repair" && Array.isArray(payload.rounds) && payload.rounds.length) {
       container.appendChild(el("h4", null, "Rounds"));
+      const hasCompat = payload.rounds.some(function (round) { return round.legacycompat_passed !== undefined; });
+      const headers = ["round", "phase", "exploit", "build"];
+      if (hasCompat) headers.push("compat");
+      headers.push("scan", "fixed");
       const rows = payload.rounds.map(function (round) {
-        return [
+        const row = [
           String(round.round),
           round.phase || "-",
           round.exploit_passed ? "pass" : "fail",
           round.build_passed === undefined ? "-" : (round.build_passed ? "pass" : "fail"),
-          round.scan_decision || "-",
-          round.fixed === undefined ? "-" : (round.fixed ? "yes" : "no"),
         ];
+        if (hasCompat) row.push(round.legacycompat_passed === undefined ? "-" : (round.legacycompat_passed ? "pass" : "fail"));
+        row.push(round.scan_decision || "-", round.fixed === undefined ? "-" : (round.fixed ? "yes" : "no"));
+        return row;
       });
-      container.appendChild(buildTable(["round", "phase", "exploit", "build", "scan", "fixed"], rows));
+      container.appendChild(buildTable(headers, rows));
     }
 
     if (Array.isArray(payload.notes) && payload.notes.length) {
@@ -2629,6 +2715,347 @@
       for (const note of payload.notes) list.appendChild(el("li", null, note));
       container.appendChild(list);
     }
+  }
+
+  let proofInProgress = false;
+  let proofLastTarget = "legacy-go-jwt-service";
+
+  function proofTargetForPayload(payload) {
+    if (
+      payload &&
+      (payload.target === "ondc-crypto-sdk-go" ||
+        payload.repo_id === "ONDC-Official/ondc-crypto-sdk-go")
+    ) {
+      return "ondc-crypto-sdk-go";
+    }
+    return "legacy-go-jwt-service";
+  }
+
+  function proofCheckList(checks) {
+    const list = el("ul", "proof-check-list");
+    for (const check of checks || []) {
+      const item = el("li");
+      item.appendChild(badge(check.passed ? "pass" : "fail", check.passed ? "ready" : "blocked"));
+      item.appendChild(document.createTextNode(" " + (check.name || "check")));
+      list.appendChild(item);
+    }
+    return list;
+  }
+
+  function renderProofCard(proof, container, options) {
+    if (!container) return;
+    clear(container);
+    if (!proof) {
+      container.appendChild(el("p", "muted", "No post-fix proof yet. Run the live fix or Run post-fix proof to generate it."));
+      return;
+    }
+    if (proof.error) {
+      container.appendChild(errorBox("Post-fix proof failed: " + (proof.detail || proof.error)));
+      return;
+    }
+    if (proof.skipped) {
+      container.appendChild(el("p", "muted", proof.reason || "Post-fix proof runs only after a sandbox fix passes."));
+      return;
+    }
+    const checks = proof.checks || {};
+    const callGraph = checks.call_graph || {};
+    const quint = checks.quint_downgrade_freedom || {};
+    const fips203 = checks.fips_203 || {};
+    const fips204 = checks.fips_204 || {};
+    const cert = proof.certificate || {};
+    const passed = proof.passed === true || proof.verdict === "PASS";
+    const card = el("div", "proof-card");
+
+    const head = el("div", "proof-head");
+    head.appendChild(el("h4", null, "Mathematical post-fix proof"));
+    head.appendChild(badge(proof.verdict || (passed ? "PASS" : "FAIL"), passed ? "ready" : "blocked"));
+    if (proof.inject_downgrade) head.appendChild(badge("downgrade attack injected", "blocked"));
+    else head.appendChild(badge("clean sandbox", "ready"));
+    if (cert.issued && cert.verified) head.appendChild(badge("ML-DSA-65 signed certificate", "ready"));
+    else head.appendChild(badge("no certificate", "blocked"));
+    if (proof.replay) head.appendChild(badge("recorded replay", "info"));
+    else head.appendChild(badge("live", "ready"));
+    card.appendChild(head);
+
+    const actions = el("div", "proof-actions");
+    const downloadBtn = el(
+      "button",
+      "btn btn-secondary btn-sm proof-download-btn",
+      cert.issued && cert.verified ? "Download signed proof + diff bundle" : "Download proof + diff bundle"
+    );
+    downloadBtn.type = "button";
+    downloadBtn.dataset.target = proofTargetForPayload(proof);
+    downloadBtn.dataset.inject = proof.inject_downgrade ? "1" : "0";
+    actions.appendChild(downloadBtn);
+    card.appendChild(actions);
+
+    const stats = [];
+    stats.push(statBox("Call graph", badge(callGraph.weak_reachable === 0 ? "0 weak" : fmtNum(callGraph.weak_reachable) + " weak", callGraph.passed ? "ready" : "blocked")));
+    stats.push(statBox("Quint", badge(quint.passed ? "downgrade-free" : "downgrade found", quint.passed ? "ready" : "blocked")));
+    stats.push(statBox("FIPS 203", badge(fips203.passed ? "pass" : "fail", fips203.passed ? "ready" : "blocked")));
+    stats.push(statBox("FIPS 204", badge(fips204.passed ? "pass" : "fail", fips204.passed ? "ready" : "blocked")));
+    stats.push(statBox("Certificate", badge(cert.issued && cert.verified ? "verified" : "not issued", cert.issued && cert.verified ? "ready" : "blocked")));
+    if (typeof proof.duration_ms === "number") stats.push(statBox("Duration", fmtDuration(proof.duration_ms)));
+    const grid = el("div", "detail-grid detail-grid--" + Math.min(6, Math.max(3, stats.length)));
+    for (const box of stats) grid.appendChild(box);
+    card.appendChild(grid);
+
+    card.appendChild(el("h5", null, "1. Call graph reachability (zero reachable weak crypto)"));
+    card.appendChild(kvList([
+      ["Entry points", fmtNum((callGraph.entry_points || []).length)],
+      ["Functions", fmtNum(callGraph.functions)],
+      ["Edges", fmtNum(callGraph.edges)],
+      ["Reachable functions", fmtNum(callGraph.reachable_functions)],
+      ["Reachable weak crypto", fmtNum(callGraph.weak_reachable)],
+      ["Waived (valid exception)", fmtNum(callGraph.waived_reachable)],
+      ["Excluded files", (callGraph.excluded_files || []).join(", ") || "none"],
+    ]));
+    if (Array.isArray(callGraph.weak_calls) && callGraph.weak_calls.length) {
+      card.appendChild(buildTable(["call", "import", "algorithm", "function"], callGraph.weak_calls.map(function (c) {
+        return [c.call || "-", c.import || "-", c.algorithm || "-", c.function || "-"];
+      })));
+    }
+    if (Array.isArray(callGraph.waived_calls) && callGraph.waived_calls.length) {
+      card.appendChild(el("p", "muted", "Waived by the time-bound legacy_compat exception:"));
+      card.appendChild(buildTable(["call", "import", "algorithm", "function"], callGraph.waived_calls.map(function (c) {
+        return [c.call || "-", c.import || "-", c.algorithm || "-", c.function || "-"];
+      })));
+    }
+    if (callGraph.note) card.appendChild(el("p", "muted", callGraph.note));
+
+    card.appendChild(el("h5", null, "2. Quint downgrade-freedom under a quantum attacker"));
+    card.appendChild(kvList([
+      ["Spec", quint.spec || "-"],
+      ["Property", quint.property || "-"],
+      ["Invariants", (quint.invariants || []).join(", ") || "-"],
+      ["Quint version", quint.quint_version || "-"],
+      ["Samples", quint.samples === undefined ? "-" : fmtNum(quint.samples)],
+      ["Max steps", quint.max_steps === undefined ? "-" : fmtNum(quint.max_steps)],
+      ["Seed", quint.seed === undefined ? "-" : String(quint.seed)],
+      ["Downgrade found", quint.downgrade_found ? "yes" : "no"],
+    ]));
+    if (quint.counterexample) {
+      card.appendChild(el("p", "proof-counterexample", "Counterexample: " + ((quint.counterexample.violations || []).join("; ") || "downgrade accepted")));
+      const state = quint.counterexample.state || {};
+      const pairs = Object.keys(state).sort().map(function (key) { return [key, String(state[key])]; });
+      if (pairs.length) card.appendChild(kvList(pairs));
+    }
+
+    card.appendChild(el("h5", null, "3. NIST FIPS 203 runtime checks (" + (fips203.algorithm || "ML-KEM-768") + ")"));
+    card.appendChild(kvNodeList([
+      ["Result", badge(fips203.passed ? "pass" : "fail", fips203.passed ? "ready" : "blocked")],
+      ["Checks", fmtNum((fips203.checks || []).length)],
+    ]));
+    if (fips203.error) card.appendChild(errorBox(fips203.error));
+    if (Array.isArray(fips203.checks) && fips203.checks.length) card.appendChild(proofCheckList(fips203.checks));
+
+    card.appendChild(el("h5", null, "4. NIST FIPS 204 runtime checks (" + (fips204.algorithm || "ML-DSA-65") + ")"));
+    card.appendChild(kvNodeList([
+      ["Result", badge(fips204.passed ? "pass" : "fail", fips204.passed ? "ready" : "blocked")],
+      ["Checks", fmtNum((fips204.checks || []).length)],
+    ]));
+    if (fips204.error) card.appendChild(errorBox(fips204.error));
+    if (Array.isArray(fips204.checks) && fips204.checks.length) card.appendChild(proofCheckList(fips204.checks));
+
+    card.appendChild(el("h5", null, "ML-DSA-65 signed proof certificate"));
+    if (cert.issued && cert.verified) {
+      card.appendChild(kvList([
+        ["Algorithm", cert.algorithm || "ML-DSA-65"],
+        ["FIPS standard", cert.fips_standard || "FIPS 204"],
+        ["Verified", "yes"],
+        ["Key ID", cert.key_id || "-"],
+        ["Body SHA-256", cert.body_sha256 || "-"],
+        ["Issued at", (cert.body && cert.body.issued_at) || "-"],
+        ["Public key", (cert.public_key || "").slice(0, 48) + (cert.public_key && cert.public_key.length > 48 ? "..." : "")],
+        ["Signature", (cert.signature || "").slice(0, 48) + (cert.signature && cert.signature.length > 48 ? "..." : "")],
+      ]));
+      if (cert.signature) {
+        const details = el("details", "proof-signature");
+        details.appendChild(el("summary", null, "Full ML-DSA-65 signature (base64, " + fmtNum(cert.signature.length) + " chars)"));
+        details.appendChild(el("code", "proof-sig", cert.signature));
+        card.appendChild(details);
+      }
+    } else {
+      card.appendChild(kvList([
+        ["Algorithm", cert.algorithm || "ML-DSA-65"],
+        ["Issued", "no"],
+        ["Reason", cert.reason || "Proof checks failed."],
+      ]));
+    }
+
+    if (Array.isArray(proof.notes) && proof.notes.length) {
+      const list = el("ul", "fix-loop-notes");
+      for (const note of proof.notes) list.appendChild(el("li", null, note));
+      card.appendChild(list);
+    }
+    container.appendChild(card);
+  }
+
+  function downloadProofBundle(button) {
+    if (!button || button.disabled) return Promise.resolve();
+    const target = button.dataset.target || proofLastTarget || "legacy-go-jwt-service";
+    const inject = button.dataset.inject === "1";
+    const idleLabel = button.dataset.idleLabel || button.textContent;
+    button.dataset.idleLabel = idleLabel;
+    button.disabled = true;
+    button.classList.add("is-busy");
+    button.setAttribute("aria-busy", "true");
+    button.textContent = "Building bundle...";
+    function setDownloadStatus(message, kind) {
+      const drawer = typeof button.closest === "function" ? button.closest(".detail-drawer-panel") : null;
+      if (drawer) {
+        const status = drawer.querySelector(".detail-proof-status");
+        if (status) updateStatusNode(status, { message: message, kind: kind, busy: false });
+        return;
+      }
+      const status = document.getElementById("proof-status");
+      if (status) setStatus(status, message, kind);
+    }
+    const url = "/api/fix-loop/bundle?target=" + encodeURIComponent(target) + "&inject_downgrade=" + (inject ? "1" : "0");
+    return fetch(url)
+      .then(function (response) {
+        if (!response.ok) {
+          return response
+            .json()
+            .catch(function () { return {}; })
+            .then(function (payload) {
+              throw new Error((payload && (payload.detail || payload.error)) || ("HTTP " + response.status));
+            });
+        }
+        const disposition = response.headers.get("Content-Disposition") || "";
+        const match = disposition.match(/filename="([^"]+)"/);
+        const filename = match ? match[1] : ("quanway-proof-" + target + (inject ? "-downgrade" : "") + ".zip");
+        return response.blob().then(function (blob) {
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = objectUrl;
+          link.download = filename;
+          link.style.display = "none";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
+          return filename;
+        });
+      })
+      .then(function (filename) {
+        setDownloadStatus("Downloaded " + filename + " (signed proof + diff bundle).", "ok");
+      })
+      .catch(function (err) {
+        setDownloadStatus("Bundle download failed: " + err.message, "error");
+      })
+      .finally(function () {
+        button.disabled = false;
+        button.classList.remove("is-busy");
+        button.removeAttribute("aria-busy");
+        button.textContent = idleLabel;
+      });
+  }
+
+  function proofSummaryMessage(proof) {
+    if (!proof) return "No post-fix proof result.";
+    if (proof.skipped) return proof.reason || "Post-fix proof skipped.";
+    const cert = proof.certificate || {};
+    const checks = proof.checks || {};
+    const callGraph = checks.call_graph || {};
+    const quint = checks.quint_downgrade_freedom || {};
+    const prefix = proof.replay ? "Recorded replay: " : "";
+    if (proof.passed) {
+      return prefix + "Post-fix proof PASSED: 0 reachable weak crypto, Quint downgrade-freedom holds, FIPS 203/204 checks passed, ML-DSA-65 certificate " + (cert.key_id || "verified") + ".";
+    }
+    const reasons = [];
+    if (!callGraph.passed) reasons.push(fmtNum(callGraph.weak_reachable) + " reachable weak crypto call(s)");
+    if (!quint.passed) reasons.push("Quint found a downgrade counterexample");
+    if (!(checks.fips_203 || {}).passed) reasons.push("FIPS 203 failed");
+    if (!(checks.fips_204 || {}).passed) reasons.push("FIPS 204 failed");
+    return prefix + "Post-fix proof FAILED" + (proof.inject_downgrade ? " (downgrade attack injected)" : "") + ": " + (reasons.join(", ") || "check failed") + ". No certificate issued.";
+  }
+
+  function setProofBusy(busy, message) {
+    const runBtn = document.getElementById("proof-run");
+    const toggle = document.getElementById("fix-loop-inject-downgrade");
+    if (runBtn) {
+      if (!runBtn.dataset.idleLabel) runBtn.dataset.idleLabel = runBtn.textContent;
+      runBtn.disabled = busy;
+      runBtn.classList.toggle("is-busy", busy);
+      if (busy) runBtn.setAttribute("aria-busy", "true");
+      else runBtn.removeAttribute("aria-busy");
+      runBtn.textContent = busy ? "Running proof..." : (runBtn.dataset.idleLabel || "Run post-fix proof");
+    }
+    if (toggle) toggle.disabled = busy;
+    const status = document.getElementById("proof-status");
+    if (busy && message) setStatus(status, message, "busy");
+  }
+
+  function renderFixLoopProof(payload) {
+    const container = document.getElementById("fix-loop-proof");
+    const toggle = document.getElementById("fix-loop-inject-downgrade");
+    const meta = document.getElementById("proof-meta");
+    const status = document.getElementById("proof-status");
+    if (!container) return;
+    if (!payload || !payload.proof) {
+      clear(container);
+      container.appendChild(el("p", "muted", "No post-fix proof yet. Run the live fix or Run post-fix proof to generate it."));
+      return;
+    }
+    proofLastTarget = proofTargetForPayload(payload);
+    const proof = Object.assign({}, payload.proof, {
+      replay: payload.proof.replay === true || payload.replay === true,
+    });
+    if (toggle) toggle.checked = proof.inject_downgrade === true;
+    renderProofCard(proof, container, { context: "labs" });
+    if (meta) {
+      const parts = [];
+      parts.push(proof.replay ? "recorded replay" : "live");
+      parts.push(proof.inject_downgrade ? "downgrade injected" : "clean sandbox");
+      if (typeof proof.duration_ms === "number") parts.push(fmtDuration(proof.duration_ms));
+      meta.textContent = parts.join(" \u00B7 ");
+    }
+    if (status) setStatus(status, proofSummaryMessage(proof), proof.passed ? "ok" : "warn");
+  }
+
+  function runProof(options) {
+    const opts = options || {};
+    if (proofInProgress) return Promise.resolve();
+    proofInProgress = true;
+    const target = opts.target || proofLastTarget || "legacy-go-jwt-service";
+    const inject = opts.inject === true;
+    const status = document.getElementById("proof-status");
+    const container = document.getElementById("fix-loop-proof");
+    const meta = document.getElementById("proof-meta");
+    const toggle = document.getElementById("fix-loop-inject-downgrade");
+    setProofBusy(true, inject
+      ? "Injecting a reachable classical RSA downgrade path into the sandbox and running the post-fix proof..."
+      : "Running the post-fix proof: call graph reachability, Quint downgrade-freedom, FIPS 203/204 runtime checks, ML-DSA-65 certificate...");
+    return fetchJson("/api/fix-loop/proof", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target: target, inject_downgrade: inject }),
+    })
+      .then(function (payload) {
+        proofLastTarget = proofTargetForPayload(payload);
+        if (toggle) toggle.checked = payload.inject_downgrade === true;
+        renderProofCard(payload, container, { context: "labs" });
+        if (meta) {
+          const parts = [];
+          parts.push(payload.replay ? "recorded replay" : "live");
+          parts.push(payload.inject_downgrade ? "downgrade injected" : "clean sandbox");
+          if (typeof payload.duration_ms === "number") parts.push(fmtDuration(payload.duration_ms));
+          meta.textContent = parts.join(" \u00B7 ");
+        }
+        setStatus(status, proofSummaryMessage(payload), payload.passed ? "ok" : "warn");
+      })
+      .catch(function (err) {
+        if (container) {
+          clear(container);
+          container.appendChild(errorBox("Post-fix proof failed: " + err.message));
+        }
+        setStatus(status, "Post-fix proof failed: " + err.message, "error");
+      })
+      .finally(function () {
+        proofInProgress = false;
+        setProofBusy(false);
+      });
   }
 
   function loadFixLoop() {
@@ -2641,11 +3068,13 @@
         if (payload && payload.available === false) {
           clear(result);
           result.appendChild(el("p", "muted", payload.message || "No live fix run recorded yet. Click Run live fix to run the sandboxed loop."));
+          renderFixLoopProof(null);
           if (meta) meta.textContent = "";
           setStatus(status, payload.message || "", "warn");
           return;
         }
         renderFixLoopResult(payload, result);
+        renderFixLoopProof(payload);
         if (meta) {
           const parts = [];
           parts.push(payload.replay ? "recorded replay" : "live");
@@ -2695,6 +3124,7 @@
     })
       .then(function (payload) {
         renderFixLoopResult(payload, result);
+        renderFixLoopProof(payload);
         const verdict = payload.verdict || {};
         if (meta) {
           const parts = [];
@@ -2730,10 +3160,27 @@
   function fixLoopSummaryMessage(payload, repoId) {
     const verdict = payload.verdict || {};
     const prefix = payload.replay ? "Recorded replay: " : "";
+    if (payload.kind === "sandbox_repair") {
+      const comp = payload.compilation || {};
+      const sarvam = payload.sarvam || {};
+      if (!comp.available) {
+        return prefix + "Sarvam 105B sandbox repair for " + repoId + " was not executed: offline compilation is unavailable (" + (comp.reason || "unknown reason") + ").";
+      }
+      if (!sarvam.available) {
+        return prefix + "Sarvam 105B sandbox repair for " + repoId + " was not executed: " + (sarvam.detail || sarvam.error || "Sarvam 105B is unavailable") + ".";
+      }
+      if (payload.fixed) {
+        return prefix + "Sarvam 105B sandbox repair for " + repoId + ": " + (verdict.before || "BLOCKED") + " -> " + (verdict.after || "READY") + " (fixed in sandbox).";
+      }
+      return prefix + "Sarvam 105B sandbox repair for " + repoId + " attempted " + (payload.rounds || []).length + " round(s); not fixed (" + (verdict.after || "BLOCKED") + ").";
+    }
     if (payload.kind === "generated_plan") {
       return prefix + "Generated honest migration plan for " + repoId + " (not executed or verified; " + (verdict.after || "BLOCKED") + ").";
     }
     if (payload.kind === "real_repo") {
+      if (payload.executed) {
+        return prefix + "Live fix complete for " + repoId + ": " + (verdict.before || "BLOCKED") + " -> " + (verdict.after || "READY") + (verdict.fixed ? " (fixed)." : " (not fixed).");
+      }
       return prefix + "Verified migration patch for " + repoId + ": " + (verdict.before || "BLOCKED") + " -> " + (verdict.after || "READY") + (payload.verified ? " (recorded offline verification)." : ".");
     }
     return prefix + "Live fix complete for " + repoId + ": " + (verdict.before || "BLOCKED") + " -> " + (verdict.after || "READY") + (verdict.fixed ? " (fixed)." : " (not fixed).");
@@ -2744,16 +3191,22 @@
     const panel = document.getElementById("repo-detail");
     const status = panel ? panel.querySelector(".detail-fix-status") : null;
     const result = panel ? panel.querySelector(".detail-fix-result") : null;
+    const mode = button ? button.dataset.fixMode : "";
+    const isOndcRepo = repoId === "ONDC-Official/ondc-crypto-sdk-go";
     if (button) {
       if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
       button.disabled = true;
       button.classList.add("is-busy");
       button.setAttribute("aria-busy", "true");
-      button.textContent = button.dataset.fixMode === "live" ? "Running live fix..." : "Generating patch...";
+      button.textContent = mode === "live" ? "Running live fix..." : (mode === "repair" ? "Running repair attempt..." : "Generating patch...");
     }
-    const busyMessage = button && button.dataset.fixMode === "live"
-      ? "Running sandboxed fix-and-retest loop on a temporary copy of the legacy Go JWT fixture..."
-      : "Generating an honest migration patch for " + repoId + "...";
+    const busyMessage = mode === "live"
+      ? (isOndcRepo
+          ? "Running sandboxed fix-and-retest loop on a temporary copy of ONDC-Official/ondc-crypto-sdk-go..."
+          : "Running sandboxed fix-and-retest loop on a temporary copy of the legacy Go JWT fixture...")
+      : (mode === "repair"
+          ? "Running iterative Sarvam 105B sandbox repair for " + repoId + "..."
+          : "Generating an honest migration patch for " + repoId + "...");
     updateStatusNode(status, { message: busyMessage, kind: "busy", busy: true });
     return fetchJson("/api/fix-loop", {
       method: "POST",
@@ -2762,6 +3215,15 @@
     })
       .then(function (payload) {
         if (result) renderFixLoopResult(payload, result);
+        const proofBox = panel ? panel.querySelector(".detail-proof") : null;
+        const proofToggle = panel ? panel.querySelector(".detail-inject-downgrade") : null;
+        if (proofBox && payload.proof) {
+          const proof = Object.assign({}, payload.proof, {
+            replay: payload.proof.replay === true || payload.replay === true,
+          });
+          if (proofToggle) proofToggle.checked = proof.inject_downgrade === true;
+          renderProofCard(proof, proofBox, { context: "drawer" });
+        }
         const message = fixLoopSummaryMessage(payload, repoId);
         const kind = payload.kind === "generated_plan" ? "warn" : (payload.fixed ? "ok" : "warn");
         updateStatusNode(status, { message: message, kind: kind, busy: false });
@@ -2794,14 +3256,14 @@
     const desc = isFixture
       ? "Run the sandboxed fix-and-retest loop on a temporary copy of the legacy Go JWT fixture: diff, build and test proof, READY verdict."
       : isOndc
-        ? "Return the verified real migration patch for this repository (recorded offline verification; not re-executed in the sandbox)."
-        : "Generate an honest migration plan for this blocked repository. Quan Way does not auto-fix or retest repositories other than the Go JWT fixture.";
+        ? "Run the sandboxed fix-and-retest loop on a temporary copy of the real ONDC Go crypto SDK: classical downgrade exploit before, ML-DSA-65 patch, build and test proof, READY verdict."
+        : "Attempt an iterative Sarvam 105B sandbox repair on a temporary copy of this blocked repository. Retries on build or test failures and stays honest when offline compilation is unavailable.";
     section.appendChild(el("p", "muted", desc));
     const bar = el("div", "fix-loop-bar");
-    const btn = el("button", "btn btn-primary fix-loop-btn", isFixture ? "Run live fix" : (isOndc ? "Show migration patch" : "Generate migration patch"));
+    const btn = el("button", "btn btn-primary fix-loop-btn", isFixture || isOndc ? "Run live fix" : "Attempt Sarvam 105B repair");
     btn.type = "button";
     btn.dataset.repoId = repo.id;
-    btn.dataset.fixMode = isFixture ? "live" : (isOndc ? "real_patch" : "plan");
+    btn.dataset.fixMode = isFixture || isOndc ? "live" : "repair";
     bar.appendChild(btn);
     section.appendChild(bar);
     const status = el("div", "repo-status detail-fix-status");
@@ -2811,7 +3273,104 @@
     section.appendChild(status);
     const result = el("div", "fix-loop-result detail-fix-result");
     section.appendChild(result);
+    if (isFixture || isOndc) {
+      const proofSection = el("div", "proof-section");
+      proofSection.appendChild(el("h4", null, "Mathematical post-fix proof"));
+      proofSection.appendChild(el("p", "muted", "Proves zero reachable weak crypto in the call graph, Quint downgrade-freedom under a quantum attacker, NIST FIPS 203 and 204 runtime checks, and an ML-DSA-65 signed certificate. Flip Inject Downgrade Attack to watch the proof catch a classical RSA downgrade."));
+      const proofBar = el("div", "proof-bar");
+      const proofBtn = el("button", "btn btn-secondary proof-run-btn", "Run post-fix proof");
+      proofBtn.type = "button";
+      proofBtn.dataset.repoId = repo.id;
+      proofBar.appendChild(proofBtn);
+      const toggleLabel = el("label", "proof-toggle");
+      const toggleInput = el("input", "detail-inject-downgrade");
+      toggleInput.type = "checkbox";
+      toggleInput.dataset.repoId = repo.id;
+      toggleInput.setAttribute("aria-label", "Inject Downgrade Attack");
+      toggleLabel.appendChild(toggleInput);
+      toggleLabel.appendChild(el("span", null, "Inject Downgrade Attack"));
+      proofBar.appendChild(toggleLabel);
+      proofSection.appendChild(proofBar);
+      const proofStatus = el("div", "repo-status detail-proof-status");
+      proofStatus.setAttribute("role", "status");
+      proofStatus.setAttribute("aria-live", "polite");
+      proofStatus.hidden = true;
+      proofSection.appendChild(proofStatus);
+      const proofBox = el("div", "proof-card-wrap detail-proof");
+      proofBox.appendChild(el("p", "muted", "No post-fix proof yet. Run the live fix or Run post-fix proof to generate it."));
+      proofSection.appendChild(proofBox);
+      section.appendChild(proofSection);
+    }
     return section;
+  }
+
+  function runDrawerProof(repoId, injectOverride, button) {
+    if (!repoId) return Promise.resolve();
+    const panel = document.getElementById("repo-detail");
+    const status = panel ? panel.querySelector(".detail-proof-status") : null;
+    const container = panel ? panel.querySelector(".detail-proof") : null;
+    const toggle = panel ? panel.querySelector(".detail-inject-downgrade") : null;
+    const runBtn = panel ? panel.querySelector(".proof-run-btn") : null;
+    const inject = typeof injectOverride === "boolean" ? injectOverride : !!(toggle && toggle.checked);
+    if (toggle) toggle.disabled = true;
+    if (runBtn) {
+      if (!runBtn.dataset.idleLabel) runBtn.dataset.idleLabel = runBtn.textContent;
+      runBtn.disabled = true;
+      runBtn.classList.add("is-busy");
+      runBtn.setAttribute("aria-busy", "true");
+      runBtn.textContent = "Running proof...";
+    }
+    if (button) {
+      if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+      button.disabled = true;
+      button.classList.add("is-busy");
+      button.setAttribute("aria-busy", "true");
+      button.textContent = "Running proof...";
+    }
+    updateStatusNode(status, {
+      message: inject
+        ? "Injecting a reachable classical RSA downgrade path into the sandbox and running the post-fix proof for " + repoId + "..."
+        : "Running the post-fix proof for " + repoId + "...",
+      kind: "busy",
+      busy: true,
+    });
+    return fetchJson("/api/fix-loop/proof", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repo_id: repoId, inject_downgrade: inject }),
+    })
+      .then(function (payload) {
+        if (toggle) toggle.checked = payload.inject_downgrade === true;
+        if (container) renderProofCard(payload, container, { context: "drawer" });
+        const message = proofSummaryMessage(payload);
+        const kind = payload.passed ? "ok" : "warn";
+        updateStatusNode(status, { message: message, kind: kind, busy: false });
+        setRepoStatus(repoId, message, kind, false);
+      })
+      .catch(function (err) {
+        const message = "Post-fix proof failed for " + repoId + ": " + err.message;
+        updateStatusNode(status, { message: message, kind: "error", busy: false });
+        if (container) {
+          clear(container);
+          container.appendChild(errorBox(message));
+        }
+        setRepoStatus(repoId, message, "error", false);
+      })
+      .finally(function () {
+        if (toggle) toggle.disabled = false;
+        if (runBtn) {
+          runBtn.disabled = false;
+          runBtn.classList.remove("is-busy");
+          runBtn.removeAttribute("aria-busy");
+          runBtn.textContent = runBtn.dataset.idleLabel || "Run post-fix proof";
+        }
+        if (button) {
+          button.disabled = false;
+          button.classList.remove("is-busy");
+          button.removeAttribute("aria-busy");
+          button.textContent = button.dataset.idleLabel || "Run post-fix proof";
+        }
+      });
   }
 
   // ------------------------------------------------------------------
@@ -3468,6 +4027,27 @@
 
     const fixRun = document.getElementById("fix-loop-run");
     if (fixRun) fixRun.addEventListener("click", function () { runFixLoop(); });
+
+    const proofRun = document.getElementById("proof-run");
+    if (proofRun) {
+      proofRun.addEventListener("click", function () {
+        const toggle = document.getElementById("fix-loop-inject-downgrade");
+        runProof({ target: proofLastTarget, inject: !!(toggle && toggle.checked) });
+      });
+    }
+    const proofToggle = document.getElementById("fix-loop-inject-downgrade");
+    if (proofToggle) {
+      proofToggle.addEventListener("change", function () {
+        runProof({ target: proofLastTarget, inject: proofToggle.checked });
+      });
+    }
+    const proofBox = document.getElementById("fix-loop-proof");
+    if (proofBox) {
+      proofBox.addEventListener("click", function (event) {
+        const btn = event.target && typeof event.target.closest === "function" ? event.target.closest(".proof-download-btn") : null;
+        if (btn) downloadProofBundle(btn);
+      });
+    }
 
     const diffTabs = document.getElementById("pq-diff-tabs");
     wireTablistKeydown(

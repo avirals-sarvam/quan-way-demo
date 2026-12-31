@@ -295,6 +295,21 @@
       </div>
       <p id="fix-loop-status" class="status-line" role="status" aria-live="polite"></p>
       <div id="fix-loop-result" class="fix-loop-result" aria-live="polite"></div>
+
+      <div class="pq-subhead">
+        <h3>Mathematical post-fix proof</h3>
+        <p class="muted">After a sandbox fix passes, Quan Way proves zero reachable weak crypto in the call graph, Quint downgrade-freedom under a quantum attacker, NIST FIPS 203 and 204 runtime checks, and signs the proof with ML-DSA-65. Flip Inject Downgrade Attack to watch the proof catch a classical RSA downgrade.</p>
+      </div>
+      <div class="proof-bar">
+        <button id="proof-run" class="btn btn-secondary glass glass-interactive" type="button">Run post-fix proof</button>
+        <label class="proof-toggle" for="fix-loop-inject-downgrade">
+          <input id="fix-loop-inject-downgrade" type="checkbox">
+          <span>Inject Downgrade Attack</span>
+        </label>
+        <span id="proof-meta" class="meta-pill"></span>
+      </div>
+      <p id="proof-status" class="status-line" role="status" aria-live="polite"></p>
+      <div id="fix-loop-proof" class="proof-card-wrap" aria-live="polite"></div>
     </section>
 
     <section id="policy-lab" class="panel" data-view="labs" hidden aria-labelledby="policy-title">

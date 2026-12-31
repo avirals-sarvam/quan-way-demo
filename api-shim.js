@@ -34,7 +34,8 @@
     "/api/copilot/command": "data/copilot-replay.json",
     "/api/audit": "data/audit-replay.json",
     "/api/live-scan": "data/live-scan-replay.json",
-    "/api/fix-loop": "data/fix-loop-replay.json"
+    "/api/fix-loop": "data/fix-loop-replay.json",
+    "/api/fix-loop/proof": "data/proof-replay.json"
   };
   var LIVE_ONLY = [
     "/api/agent-trace/stream",
@@ -309,6 +310,47 @@
         });
       }).catch(function () {
         return jsonResponse({ available: false, replay: true, error: "replay_missing", detail: "Recorded live-scan preview is unavailable." }, 200);
+      });
+    }
+    if (path === "/api/fix-loop/bundle") {
+      var query = url.indexOf("?") !== -1 ? url.slice(url.indexOf("?") + 1) : "";
+      var params = {};
+      query.split("&").forEach(function (pair) {
+        if (!pair) return;
+        var parts = pair.split("=");
+        params[decodeURIComponent(parts[0] || "")] = decodeURIComponent(parts[1] || "");
+      });
+      var bundleTarget = params.target || params.repo_id || "legacy-go-jwt-service";
+      var bundleInject = params.inject_downgrade === "1" || params.inject_downgrade === "true";
+      var bundleKey = (bundleTarget === "ondc-crypto-sdk-go" || bundleTarget === "ONDC-Official/ondc-crypto-sdk-go") ? "ondc-crypto-sdk-go" : "legacy-go-jwt-service";
+      var bundleFile = "data/bundles/quanway-proof-" + bundleKey + (bundleInject ? "-downgrade" : "") + ".zip";
+      return realFetch(bundleFile, init);
+    }
+    if (path === "/api/fix-loop/proof") {
+      return readJsonBody(input, init).then(function (body) {
+        var repoId = body && typeof body.repo_id === "string" ? body.repo_id.trim() : "";
+        var target = body && typeof body.target === "string" ? body.target.trim() : "";
+        var inject = !!(body && body.inject_downgrade === true);
+        var key = repoId || target || "legacy-go-jwt-service";
+        return loadReplay(REPLAY[path]).then(function (replay) {
+          var bucket = inject ? replay && replay.downgrade : replay && replay.clean;
+          var entry = bucket && bucket[key];
+          if (!entry && (key === "legacy-go-jwt-service" || key === "golang-jwt/jwt")) {
+            entry = bucket && bucket["legacy-go-jwt-service"];
+          }
+          if (!entry && (key === "ondc-crypto-sdk-go" || key === "ONDC-Official/ondc-crypto-sdk-go")) {
+            entry = bucket && bucket["ondc-crypto-sdk-go"];
+          }
+          if (!entry) {
+            return jsonResponse({ error: "replay_missing", replay: true, detail: "Static demo: no recorded post-fix proof replay for " + key + "." }, 200);
+          }
+          var copy = JSON.parse(JSON.stringify(entry));
+          copy.replay = true;
+          copy.inject_downgrade = inject;
+          return jsonResponse(copy, 200);
+        });
+      }).catch(function () {
+        return jsonResponse({ error: "replay_missing", replay: true, detail: "Recorded post-fix proof replay is unavailable." }, 200);
       });
     }
     if (path === "/api/fix-loop") {
