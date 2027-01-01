@@ -69,6 +69,46 @@
     }
     return Promise.resolve({});
   }
+  function normalizeGithubUrl(raw) {
+    if (typeof raw !== "string") return null;
+    var text = raw.trim();
+    if (!text || text.length > 300) return null;
+    if (/[\s\x00-\x1f\x7f]/.test(text)) return null;
+    var q = text.indexOf("?");
+    if (q !== -1) text = text.slice(0, q);
+    var h = text.indexOf("#");
+    if (h !== -1) text = text.slice(0, h);
+    if (!text) return null;
+    var rest = text;
+    var scheme = text.indexOf("://");
+    if (scheme !== -1) {
+      var proto = text.slice(0, scheme).toLowerCase();
+      if (proto !== "http" && proto !== "https") return null;
+      rest = text.slice(scheme + 3);
+    }
+    if (rest.charAt(0) === "/") return null;
+    var slash = rest.indexOf("/");
+    if (slash === -1) return null;
+    var authority = rest.slice(0, slash);
+    var path = rest.slice(slash + 1);
+    if (authority.indexOf("@") !== -1 || authority.indexOf(":") !== -1) return null;
+    var host = authority.toLowerCase();
+    if (host.indexOf("www.") === 0) host = host.slice(4);
+    if (host !== "github.com") return null;
+    var segments = path.split("/").filter(function (part) { return part.length > 0; });
+    if (segments.length < 2) return null;
+    var owner = segments[0];
+    var repo = segments[1];
+    if (repo.slice(-4) === ".git") repo = repo.slice(0, -4);
+    var parts = [owner, repo];
+    for (var i = 0; i < parts.length; i++) {
+      var seg = parts[i];
+      if (!seg || seg.length > 100) return null;
+      if (seg.charAt(0) === "-" || seg === "." || seg.indexOf("..") !== -1) return null;
+      if (!/^[A-Za-z0-9_.-]+$/.test(seg)) return null;
+    }
+    return "https://github.com/" + owner + "/" + repo;
+  }
   function normalizeText(text) {
     return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
@@ -288,18 +328,18 @@
     }
     if (path === "/api/live-scan" && method !== "GET") {
       return readJsonBody(input, init).then(function (body) {
-        var url = body && typeof body.url === "string" ? body.url.trim() : "";
-        var match = url.match(/^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/?$/);
-        if (!match) {
-          return jsonResponse({ error: "bad_request", detail: "only https://github.com/<owner>/<repo> URLs are accepted" }, 400);
+        var rawUrl = body && typeof body.url === "string" ? body.url.trim() : "";
+        var canonical = normalizeGithubUrl(rawUrl);
+        if (!canonical) {
+          return jsonResponse({ error: "bad_request", detail: "only public GitHub repository URLs like https://github.com/<owner>/<repo> are accepted" }, 400);
         }
-        var repoId = match[1] + "/" + match[2];
+        var repoId = canonical.slice("https://github.com/".length);
         var safe = repoId.replace(/[^A-Za-z0-9._-]/g, "-");
         return realFetch("data/repos/" + safe + ".json").then(function (response) {
           if (!response.ok) throw new Error("HTTP " + response.status);
           return response.json();
         }).then(function (detail) {
-          return jsonResponse(buildLiveScanPreview(detail, repoId, url), 200);
+          return jsonResponse(buildLiveScanPreview(detail, repoId, canonical), 200);
         }).catch(function () {
           return loadReplay(REPLAY[path]).then(function (preview) {
             var copy = JSON.parse(JSON.stringify(preview || {}));

@@ -467,6 +467,27 @@
     );
   }
 
+  function liveScanErrorMessage(err, url) {
+    const code = err && err.code ? err.code : "";
+    const detail = err && err.detail ? err.detail : "";
+    if (code === "repo_not_found") {
+      return "Repository not found on GitHub: " + url + ". It may have been renamed, moved, or made private.";
+    }
+    if (code === "bad_request") {
+      return "Enter a public GitHub URL like https://github.com/owner/repo.";
+    }
+    if (code === "scan_timeout") {
+      return "Live scan timed out while cloning " + url + ". Try again or pick a smaller repository.";
+    }
+    if (code === "repo_too_large") {
+      return "Repository is too large for a live scan" + (detail ? ": " + detail : ".");
+    }
+    if (code === "git_unavailable") {
+      return "Live scan is unavailable because git was not found on the server.";
+    }
+    return "Live scan failed for " + url + ": " + (err && err.message ? err.message : "unknown error");
+  }
+
   function setLiveScanBusy(repoId, busy) {
     const buttons = document.querySelectorAll(".live-scan-btn");
     for (const btn of buttons) {
@@ -500,7 +521,7 @@
         }
       })
       .catch(function (err) {
-        setRepoStatus(repoId, "Live scan failed for " + repoId + ": " + err.message, "error", false);
+        setRepoStatus(repoId, liveScanErrorMessage(err, url), "error", false);
       })
       .finally(function () {
         setLiveScanBusy(repoId, false);
@@ -522,7 +543,7 @@
         }
       })
       .catch(function (err) {
-        setRepoStatus(repoId, "Live scan failed for " + repoId + ": " + err.message, "error", false);
+        setRepoStatus(repoId, liveScanErrorMessage(err, url), "error", false);
       })
       .finally(function () {
         setLiveScanBusy(repoId, false);
@@ -1781,7 +1802,7 @@
         return payload;
       })
       .catch(function (err) {
-        setStatus(status, "Scan failed: " + err.message, "error");
+        setStatus(status, liveScanErrorMessage(err, url), "error");
         throw err;
       })
       .finally(function () {
