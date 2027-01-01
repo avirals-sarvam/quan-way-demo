@@ -641,6 +641,18 @@
           runDrawerProof(proofBtn.dataset.repoId || selectedRepoId, null, proofBtn);
           return;
         }
+        const universalBtn = target.closest(".universal-prove-btn");
+        if (universalBtn) {
+          if (universalBtn.disabled) return;
+          const panel = document.getElementById("repo-detail");
+          runUniversalProof({
+            repoId: universalBtn.dataset.repoId || selectedRepoId,
+            button: universalBtn,
+            container: panel ? panel.querySelector(".detail-universal-proof") : null,
+            status: panel ? panel.querySelector(".detail-universal-status") : null,
+          });
+          return;
+        }
         const downloadBtn = target.closest(".proof-download-btn");
         if (downloadBtn) {
           if (downloadBtn.disabled) return;
@@ -1706,11 +1718,13 @@
     const summary = document.getElementById("live-scan-summary");
     const graphContainer = document.getElementById("live-scan-graph");
     const findingsContainer = document.getElementById("live-scan-findings");
+    const proofContainer = document.getElementById("live-scan-proof");
     if (!result || !summary || !graphContainer || !findingsContainer) return;
 
     clear(summary);
     clear(graphContainer);
     clear(findingsContainer);
+    if (proofContainer) clear(proofContainer);
 
     const repo = payload.repo || {};
     const decision = payload.decision || "UNKNOWN";
@@ -1734,6 +1748,16 @@
     if (repo.url) {
       summary.appendChild(el("p", "muted mono scan-url", repo.url));
     }
+    const scope = payload.scan_scope || {};
+    if (scope.note) {
+      summary.appendChild(el("p", "muted scan-scope-note", scope.note));
+    }
+    const proveBar = el("div", "fix-loop-bar");
+    const proveBtn = el("button", "btn btn-primary live-scan-prove-btn", "Fix & prove");
+    proveBtn.type = "button";
+    proveBtn.dataset.url = repo.url || "";
+    proveBar.appendChild(proveBtn);
+    summary.appendChild(proveBar);
 
     renderBlastRadius(graphContainer, payload.blast_radius, {
       onSelect: function (node) {
@@ -2739,6 +2763,7 @@
   }
 
   let proofInProgress = false;
+  let universalProofInProgress = false;
   let proofLastTarget = "legacy-go-jwt-service";
 
   function proofTargetForPayload(payload) {
@@ -3079,6 +3104,186 @@
       });
   }
 
+  function universalProofSummaryMessage(payload) {
+    const coverage = (payload.checks && payload.checks.plan_coverage) || {};
+    const cert = payload.certificate || {};
+    const parts = [];
+    parts.push(payload.replay ? "Recorded replay" : "Universal proof");
+    parts.push(payload.verdict || (payload.passed ? "PASS" : "FAIL"));
+    parts.push(payload.repo_id || "unknown");
+    parts.push("coverage " + fmtNum(coverage.finding_blockers_covered) + "/" + fmtNum(coverage.finding_blockers_total));
+    parts.push(cert.issued && cert.verified ? "ML-DSA-65 certificate verified" : "no certificate");
+    return parts.join(" \u00B7 ");
+  }
+
+  function renderUniversalProof(payload, container) {
+    if (!container) return;
+    clear(container);
+    if (!payload) {
+      container.appendChild(el("p", "muted", "No universal proof yet. Run Fix & prove to generate the migration plan and mathematical validation."));
+      return;
+    }
+    if (payload.error) {
+      container.appendChild(errorBox("Fix & prove failed: " + (payload.detail || payload.error)));
+      return;
+    }
+    const checks = payload.checks || {};
+    const coverage = checks.plan_coverage || {};
+    const quint = checks.quint_downgrade_freedom || {};
+    const policy = checks.quint_release_policy || {};
+    const fips203 = checks.fips_203 || {};
+    const fips204 = checks.fips_204 || {};
+    const cert = payload.certificate || {};
+    const plan = payload.plan || {};
+    const passed = payload.passed === true || payload.verdict === "PASS";
+    const card = el("div", "proof-card universal-proof-card");
+
+    const head = el("div", "proof-head");
+    head.appendChild(el("h4", null, "Universal fix-and-prove validation"));
+    head.appendChild(badge(payload.verdict || (passed ? "PASS" : "FAIL"), passed ? "ready" : "blocked"));
+    head.appendChild(badge(payload.decision || "UNKNOWN", decisionKind(payload.decision || "UNKNOWN")));
+    head.appendChild(badge("migration plan (not applied)", "info"));
+    if (cert.issued && cert.verified) head.appendChild(badge("ML-DSA-65 signed certificate", "ready"));
+    else head.appendChild(badge("no certificate", "blocked"));
+    if (payload.replay) head.appendChild(badge("recorded replay", "info"));
+    else head.appendChild(badge("live", "ready"));
+    card.appendChild(head);
+
+    const stats = [];
+    stats.push(statBox("Blockers", fmtNum(payload.blockers_count)));
+    stats.push(statBox("Covered", badge(fmtNum(coverage.finding_blockers_covered) + "/" + fmtNum(coverage.finding_blockers_total), coverage.passed ? "ready" : "blocked")));
+    stats.push(statBox("Coverage", coverage.coverage_pct === undefined ? "-" : coverage.coverage_pct + "%"));
+    stats.push(statBox("Plan rules", fmtNum(coverage.rules_total)));
+    stats.push(statBox("Plan files", fmtNum(coverage.files_total)));
+    if (typeof payload.duration_ms === "number") stats.push(statBox("Duration", fmtDuration(payload.duration_ms)));
+    const grid = el("div", "detail-grid detail-grid--" + Math.min(6, Math.max(3, stats.length)));
+    for (const box of stats) grid.appendChild(box);
+    card.appendChild(grid);
+
+    card.appendChild(el("h5", null, "1. Plan coverage (every finding blocker is covered)"));
+    card.appendChild(kvList([
+      ["Finding blockers covered", fmtNum(coverage.finding_blockers_covered) + " / " + fmtNum(coverage.finding_blockers_total)],
+      ["Coverage", coverage.coverage_pct === undefined ? "-" : coverage.coverage_pct + "%"],
+      ["Rules covered", coverage.rules_covered ? "yes" : "no"],
+      ["Files covered", coverage.files_covered ? "yes" : "no"],
+      ["Tool blockers (not plan-fixable)", fmtNum(coverage.tool_blockers_total) + ((coverage.tool_blockers || []).length ? " (" + coverage.tool_blockers.join(", ") + ")" : "")],
+      ["Plan SHA-256", plan.sha256 || "-"],
+    ]));
+    if ((coverage.missing_rules || []).length) card.appendChild(el("p", "muted", "Missing rules: " + coverage.missing_rules.join(", ")));
+    if ((coverage.missing_files || []).length) card.appendChild(el("p", "muted", "Missing files: " + coverage.missing_files.join(", ")));
+
+    card.appendChild(el("h5", null, "2. Quint downgrade-freedom under a quantum attacker"));
+    card.appendChild(kvList([
+      ["Passed", quint.passed ? "yes" : "no"],
+      ["Spec", quint.spec || "-"],
+      ["Property", quint.property || "-"],
+      ["Quint version", quint.quint_version || "-"],
+      ["Downgrade found", quint.downgrade_found ? "yes" : "no"],
+    ]));
+
+    card.appendChild(el("h5", null, "3. Quint release policy (P1..P9)"));
+    card.appendChild(kvList([
+      ["Passed", policy.passed ? "yes" : "no"],
+      ["Properties checked", fmtNum(policy.properties_checked)],
+      ["States checked", fmtNum(policy.states_checked)],
+      ["Transitions checked", fmtNum(policy.transitions_checked)],
+      ["Counterexamples", fmtNum(policy.counterexample_count)],
+      ["Model hash", policy.model_hash || "-"],
+    ]));
+
+    card.appendChild(el("h5", null, "4. NIST FIPS 203 and 204 runtime checks"));
+    card.appendChild(kvList([
+      ["FIPS 203", (fips203.passed ? "pass" : "fail") + " (" + (fips203.algorithm || "ML-KEM-768") + ", " + fmtNum((fips203.checks || []).length) + " checks)"],
+      ["FIPS 204", (fips204.passed ? "pass" : "fail") + " (" + (fips204.algorithm || "ML-DSA-65") + ", " + fmtNum((fips204.checks || []).length) + " checks)"],
+    ]));
+
+    card.appendChild(el("h5", null, "5. ML-DSA-65 signed certificate"));
+    card.appendChild(kvList([
+      ["Issued", cert.issued ? "yes" : "no"],
+      ["Verified", cert.verified ? "yes" : "no"],
+      ["Algorithm", cert.algorithm || "ML-DSA-65"],
+      ["Key id", cert.key_id || "-"],
+      ["Body SHA-256", cert.body_sha256 || "-"],
+      ["Reason", cert.reason || "-"],
+    ]));
+    if (cert.signature) {
+      const details = el("details", "proof-signature");
+      details.appendChild(el("summary", null, "Signature and public key"));
+      details.appendChild(el("p", "mono proof-sig", "signature: " + cert.signature));
+      details.appendChild(el("p", "mono proof-sig", "public_key: " + (cert.public_key || "")));
+      card.appendChild(details);
+    }
+
+    const rules = Array.isArray(plan.rules) ? plan.rules : [];
+    if (rules.length) {
+      card.appendChild(el("h5", null, "Migration plan rules (generated, not applied)"));
+      card.appendChild(buildTable(["rule", "count", "blocking", "files", "remediation"], rules.slice(0, 20).map(function (r) {
+        return [
+          r.rule_id || "-",
+          fmtNum(r.count),
+          fmtNum(r.blocking_count),
+          fmtNum((r.files || []).length),
+          (r.remediation || r.title || "-").slice(0, 120),
+        ];
+      })));
+      if (rules.length > 20) card.appendChild(el("p", "muted", "Showing first 20 of " + fmtNum(rules.length) + " rules."));
+    }
+    if (Array.isArray(payload.notes) && payload.notes.length) {
+      const notes = el("ul", "fix-loop-notes");
+      for (const note of payload.notes) notes.appendChild(el("li", null, note));
+      card.appendChild(notes);
+    }
+    container.appendChild(card);
+  }
+
+  function runUniversalProof(options) {
+    const opts = options || {};
+    if (universalProofInProgress) return Promise.resolve();
+    universalProofInProgress = true;
+    const container = opts.container || document.getElementById("live-scan-proof");
+    const status = opts.status || document.getElementById("live-scan-status");
+    const button = opts.button || null;
+    const body = opts.url ? { url: opts.url } : { repo_id: opts.repoId };
+    if (button) {
+      if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+      button.disabled = true;
+      button.classList.add("is-busy");
+      button.setAttribute("aria-busy", "true");
+      button.textContent = "Proving...";
+    }
+    if (status) setStatus(status, "Running the universal fix-and-prove validation: migration plan, Quint downgrade-freedom, Quint release policy, FIPS 203/204 runtime checks, ML-DSA-65 certificate...", "busy");
+    if (container) {
+      clear(container);
+      container.appendChild(el("p", "muted", "Running the universal fix-and-prove validation..."));
+    }
+    return fetchJson("/api/fix-loop/prove", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then(function (payload) {
+        renderUniversalProof(payload, container);
+        if (status) setStatus(status, universalProofSummaryMessage(payload), payload.passed ? "ok" : "warn");
+        return payload;
+      })
+      .catch(function (err) {
+        if (container) {
+          clear(container);
+          container.appendChild(errorBox("Fix & prove failed: " + err.message));
+        }
+        if (status) setStatus(status, "Fix & prove failed: " + err.message, "error");
+      })
+      .finally(function () {
+        universalProofInProgress = false;
+        if (button) {
+          button.disabled = false;
+          button.classList.remove("is-busy");
+          button.removeAttribute("aria-busy");
+          button.textContent = button.dataset.idleLabel || "Fix & prove";
+        }
+      });
+  }
+
   function loadFixLoop() {
     const status = document.getElementById("fix-loop-status");
     const result = document.getElementById("fix-loop-result");
@@ -3321,6 +3526,25 @@
       proofBox.appendChild(el("p", "muted", "No post-fix proof yet. Run the live fix or Run post-fix proof to generate it."));
       proofSection.appendChild(proofBox);
       section.appendChild(proofSection);
+    } else {
+      const universalSection = el("div", "proof-section");
+      universalSection.appendChild(el("h4", null, "Universal fix-and-prove validation"));
+      universalSection.appendChild(el("p", "muted", "Builds a deterministic migration plan and validates it with plan coverage, Quint downgrade-freedom, Quint release policy, FIPS 203/204 runtime checks, and an ML-DSA-65 signed certificate."));
+      const universalBar = el("div", "proof-bar");
+      const universalBtn = el("button", "btn btn-secondary universal-prove-btn", "Fix & prove");
+      universalBtn.type = "button";
+      universalBtn.dataset.repoId = repo.id;
+      universalBar.appendChild(universalBtn);
+      universalSection.appendChild(universalBar);
+      const universalStatus = el("div", "repo-status detail-universal-status");
+      universalStatus.setAttribute("role", "status");
+      universalStatus.setAttribute("aria-live", "polite");
+      universalStatus.hidden = true;
+      universalSection.appendChild(universalStatus);
+      const universalBox = el("div", "proof-card-wrap detail-universal-proof");
+      universalBox.appendChild(el("p", "muted", "No universal proof yet. Run Fix & prove to generate the migration plan and mathematical validation."));
+      universalSection.appendChild(universalBox);
+      section.appendChild(universalSection);
     }
     return section;
   }
@@ -4020,6 +4244,24 @@
         event.preventDefault();
         const input = document.getElementById("live-scan-url");
         startLiveScan(input ? input.value : "");
+      });
+    }
+
+    const liveScanResult = document.getElementById("live-scan-result");
+    if (liveScanResult) {
+      liveScanResult.addEventListener("click", function (event) {
+        const target = event.target;
+        if (!target || !target.classList) return;
+        const proveBtn = target.closest(".live-scan-prove-btn");
+        if (proveBtn) {
+          if (proveBtn.disabled) return;
+          runUniversalProof({
+            url: proveBtn.dataset.url || "",
+            button: proveBtn,
+            container: document.getElementById("live-scan-proof"),
+            status: document.getElementById("live-scan-status"),
+          });
+        }
       });
     }
 

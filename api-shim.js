@@ -35,7 +35,8 @@
     "/api/audit": "data/audit-replay.json",
     "/api/live-scan": "data/live-scan-replay.json",
     "/api/fix-loop": "data/fix-loop-replay.json",
-    "/api/fix-loop/proof": "data/proof-replay.json"
+    "/api/fix-loop/proof": "data/proof-replay.json",
+    "/api/fix-loop/prove": "data/universal-proof-replay.json"
   };
   var LIVE_ONLY = [
     "/api/agent-trace/stream",
@@ -391,6 +392,33 @@
         });
       }).catch(function () {
         return jsonResponse({ error: "replay_missing", replay: true, detail: "Recorded post-fix proof replay is unavailable." }, 200);
+      });
+    }
+    if (path === "/api/fix-loop/prove") {
+      return readJsonBody(input, init).then(function (body) {
+        var repoId = body && typeof body.repo_id === "string" ? body.repo_id.trim() : "";
+        var url = body && typeof body.url === "string" ? body.url.trim() : "";
+        var key = repoId || url || "default";
+        return loadReplay(REPLAY[path]).then(function (replay) {
+          var entry = replay && replay.repos && replay.repos[key];
+          if (!entry && url) {
+            var canonical = normalizeGithubUrl(url);
+            if (canonical) {
+              var id = canonical.slice("https://github.com/".length);
+              entry = replay && replay.repos && replay.repos[id];
+            }
+          }
+          if (!entry) entry = replay && replay.default;
+          if (!entry) {
+            return jsonResponse({ error: "replay_missing", replay: true, detail: "Static demo: no recorded universal proof replay for " + key + "." }, 200);
+          }
+          var copy = JSON.parse(JSON.stringify(entry));
+          copy.replay = true;
+          copy.note = "Static demo: recorded universal fix-and-prove validation. Run the local dashboard to execute it live.";
+          return jsonResponse(copy, 200);
+        });
+      }).catch(function () {
+        return jsonResponse({ error: "replay_missing", replay: true, detail: "Recorded universal proof replay is unavailable." }, 200);
       });
     }
     if (path === "/api/fix-loop") {

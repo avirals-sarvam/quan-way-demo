@@ -1320,6 +1320,7 @@ td.evidence-cell, .evidence-cell { max-width: 420px; word-break: break-word; whi
 }
 .proof-toggle input:disabled { cursor: wait; opacity: 0.6; }
 
+.scan-scope-note { margin: 0.35rem 0 0; font-size: 0.82rem; }
 .proof-card-wrap { margin-top: 0.9rem; }
 .proof-card {
   padding: 1rem 1.1rem;
