@@ -3236,6 +3236,15 @@
     container.appendChild(card);
   }
 
+  function setUniversalStatus(node, message, kind) {
+    if (!node) return;
+    if (node.classList && node.classList.contains("repo-status")) {
+      updateStatusNode(node, { message: message, kind: kind, busy: kind === "busy" });
+      return;
+    }
+    setStatus(node, message, kind);
+  }
+
   function runUniversalProof(options) {
     const opts = options || {};
     if (universalProofInProgress) return Promise.resolve();
@@ -3251,7 +3260,7 @@
       button.setAttribute("aria-busy", "true");
       button.textContent = "Proving...";
     }
-    if (status) setStatus(status, "Running the universal fix-and-prove validation: migration plan, Quint downgrade-freedom, Quint release policy, FIPS 203/204 runtime checks, ML-DSA-65 certificate...", "busy");
+    setUniversalStatus(status, "Running the universal fix-and-prove validation: migration plan, Quint downgrade-freedom, Quint release policy, FIPS 203/204 runtime checks, ML-DSA-65 certificate...", "busy");
     if (container) {
       clear(container);
       container.appendChild(el("p", "muted", "Running the universal fix-and-prove validation..."));
@@ -3263,7 +3272,7 @@
     })
       .then(function (payload) {
         renderUniversalProof(payload, container);
-        if (status) setStatus(status, universalProofSummaryMessage(payload), payload.passed ? "ok" : "warn");
+        setUniversalStatus(status, universalProofSummaryMessage(payload), payload.passed ? "ok" : "warn");
         return payload;
       })
       .catch(function (err) {
@@ -3271,7 +3280,7 @@
           clear(container);
           container.appendChild(errorBox("Fix & prove failed: " + err.message));
         }
-        if (status) setStatus(status, "Fix & prove failed: " + err.message, "error");
+        setUniversalStatus(status, "Fix & prove failed: " + err.message, "error");
       })
       .finally(function () {
         universalProofInProgress = false;
