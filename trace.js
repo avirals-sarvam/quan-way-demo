@@ -183,6 +183,40 @@
     return positions;
   }
 
+  function pickLabelNodes(nodes, positions) {
+    const ids = new Set();
+    const list = (nodes || []).filter(function (node) { return node && node.id; });
+    if (list.length <= 16) {
+      for (const node of list) ids.add(node.id);
+      return ids;
+    }
+    for (const node of list) {
+      if (node.depth === 0 || node.kind === "root" || node.role === "root") ids.add(node.id);
+    }
+    const candidates = list
+      .filter(function (node) { return !ids.has(node.id); })
+      .slice()
+      .sort(function (a, b) { return (b.requests || 0) - (a.requests || 0); });
+    const chosenAngles = [];
+    const minGap = (2 * Math.PI) / 18;
+    for (const node of candidates) {
+      if (ids.size >= 13) break;
+      const pos = positions[node.id];
+      if (!pos) continue;
+      const angle = Math.atan2(pos.y - 280, pos.x - 400);
+      let tooClose = false;
+      for (const other of chosenAngles) {
+        let diff = Math.abs(angle - other);
+        if (diff > Math.PI) diff = 2 * Math.PI - diff;
+        if (diff < minGap) { tooClose = true; break; }
+      }
+      if (tooClose) continue;
+      chosenAngles.push(angle);
+      ids.add(node.id);
+    }
+    return ids;
+  }
+
   const state = {
     trace: null,
     nodes: [],
@@ -238,6 +272,7 @@
     });
 
     const positions = computePositions(state.nodes);
+    const labelIds = pickLabelNodes(state.nodes, positions);
 
     const edgeGroup = svgEl("g", { class: "trace-edges" });
     const edgeRefs = [];
@@ -271,7 +306,7 @@
       const color = nodeColor(node);
 
       const g = svgEl("g", {
-        class: "trace-node" + (node.status === "closed" ? " trace-node--closed" : ""),
+        class: "trace-node" + (node.status === "closed" ? " trace-node--closed" : "") + (labelIds.has(node.id) ? "" : " trace-node--label-muted"),
         tabindex: "0",
         role: "button",
         "aria-label": nodeAriaLabel(node, finalRequests),
@@ -336,6 +371,9 @@
       span.appendChild(dot);
       span.appendChild(document.createTextNode(item.label));
       legend.appendChild(span);
+    }
+    if (labelIds.size < state.nodes.length) {
+      legend.appendChild(el("span", "legend-item legend-item--hint", "Hover a node for its label"));
     }
     container.appendChild(legend);
 

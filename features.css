@@ -1609,6 +1609,27 @@
   font-family: var(--sans);
   font-size: 11px;
   pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(4, 8, 15, 0.88);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.trace-node--label-muted .trace-node-label {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.trace-node--label-muted:hover .trace-node-label,
+.trace-node--label-muted:focus-visible .trace-node-label,
+.trace-node--label-muted.is-selected .trace-node-label,
+.trace-node--label-muted.is-active .trace-node-label {
+  opacity: 1;
+}
+
+.legend-item--hint {
+  font-style: italic;
+  opacity: 0.85;
 }
 
 .trace-node.is-selected .trace-node-label {

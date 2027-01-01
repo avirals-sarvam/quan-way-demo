@@ -335,12 +335,37 @@
           return jsonResponse({ error: "bad_request", detail: "only public GitHub repository URLs like https://github.com/<owner>/<repo> are accepted" }, 400);
         }
         var repoId = canonical.slice("https://github.com/".length);
-        var safe = repoId.replace(/[^A-Za-z0-9._-]/g, "-");
-        return realFetch("data/repos/" + safe + ".json").then(function (response) {
-          if (!response.ok) throw new Error("HTTP " + response.status);
-          return response.json();
-        }).then(function (detail) {
-          return jsonResponse(buildLiveScanPreview(detail, repoId, canonical), 200);
+        function fetchRepoDetail(id) {
+          var safe = String(id || "").replace(/[^A-Za-z0-9._-]/g, "-");
+          return realFetch("data/repos/" + safe + ".json").then(function (response) {
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            return response.json();
+          });
+        }
+        function matchRepoByUrl() {
+          return loadReplay("data/overview.json").then(function (overview) {
+            var repos = (overview && overview.repos) || [];
+            var wanted = canonical.toLowerCase();
+            for (var i = 0; i < repos.length; i++) {
+              var repo = repos[i] || {};
+              var repoUrl = typeof repo.url === "string" ? repo.url.trim().toLowerCase() : "";
+              if (repoUrl === wanted) return repo.id || null;
+              if (typeof repo.id === "string" && repo.id.toLowerCase() === repoId.toLowerCase()) return repo.id;
+            }
+            return null;
+          }).catch(function () { return null; });
+        }
+        return fetchRepoDetail(repoId).then(function (detail) {
+          return { detail: detail, id: repoId };
+        }).catch(function () {
+          return matchRepoByUrl().then(function (matchedId) {
+            if (!matchedId) throw new Error("not_in_allowlist");
+            return fetchRepoDetail(matchedId).then(function (detail) {
+              return { detail: detail, id: matchedId };
+            });
+          });
+        }).then(function (found) {
+          return jsonResponse(buildLiveScanPreview(found.detail, found.id, canonical), 200);
         }).catch(function () {
           return loadReplay(REPLAY[path]).then(function (preview) {
             var copy = JSON.parse(JSON.stringify(preview || {}));

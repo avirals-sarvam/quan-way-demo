@@ -835,6 +835,47 @@ main {
   .detail-grid.detail-grid--5 > :last-child:nth-child(odd) { grid-column: auto; }
 }
 
+/* Drawer summary grids stay three columns wide so labels and hashes never break. */
+.detail-drawer .detail-grid,
+.detail-drawer .detail-grid.detail-grid--3,
+.detail-drawer .detail-grid.detail-grid--5,
+.detail-drawer .detail-grid.detail-grid--6,
+.detail-drawer .detail-grid.detail-grid--7 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.detail-drawer .detail-grid > :last-child:nth-child(3n + 1):not(:only-child) {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .detail-drawer .detail-grid,
+  .detail-drawer .detail-grid.detail-grid--3,
+  .detail-drawer .detail-grid.detail-grid--5,
+  .detail-drawer .detail-grid.detail-grid--6,
+  .detail-drawer .detail-grid.detail-grid--7 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .detail-drawer .detail-grid > :last-child:nth-child(3n + 1):not(:only-child) {
+    grid-column: auto;
+  }
+  .detail-drawer .detail-grid > :last-child:nth-child(odd):not(:only-child) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 420px) {
+  .detail-drawer .detail-grid,
+  .detail-drawer .detail-grid.detail-grid--3,
+  .detail-drawer .detail-grid.detail-grid--5,
+  .detail-drawer .detail-grid.detail-grid--6,
+  .detail-drawer .detail-grid.detail-grid--7 {
+    grid-template-columns: 1fr;
+  }
+  .detail-drawer .detail-grid > :last-child {
+    grid-column: auto;
+  }
+}
+
 .stat-box {
   padding: 0.8rem 0.95rem;
   background: rgba(6, 11, 20, 0.72);
